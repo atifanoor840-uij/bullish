@@ -156,8 +156,8 @@ function NewChallenge() {
     };
   });
 
-  const [model, setModel] = useState<PricingPlan["model"]>("Flex");
-  const [size, setSize] = useState(100000);
+  const [model, setModel] = useState<PricingPlan["model"]>("Two Step");
+  const [size, setSize] = useState(50000);
   const [platform, setPlatform] = useState<(typeof PLATFORMS)[number]>("MT5");
   // Crypto goes through our gateway; Card goes through the Bullish hosted checkout.
   const [method, setMethod] = useState<"Crypto" | "Card">("Crypto");
