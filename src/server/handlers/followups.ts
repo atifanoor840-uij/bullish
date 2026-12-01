@@ -12,9 +12,13 @@ import type { DBCoupon, DBOrder, DBPricingPlan, DBUser } from "../types";
 
 export type SegmentId = "unpaid_orders" | "unverified" | "no_orders" | "failed_challenge" | "all_traders" | "crypto_extra_5" | "pricing";
 
+type OrderRef = { orderId: string; plan: string; amount: number; orderDate: string; status: string };
 type Recipient = {
   userId: string; name: string; email: string; createdAt: string;
+  /** Newest matching order (fills {{plan}} / {{amount}} / {{orderId}}). */
   orderId?: string; plan?: string; amount?: number; orderDate?: string;
+  /** Every matching order of this user, newest first. */
+  orders?: OrderRef[];
   lastFollowUpAt?: string | null;
 };
 
@@ -22,7 +26,7 @@ const UNPAID = new Set(["Pending", "Payment Failed"]);
 const FAILED = new Set(["Failed"]);
 
 export const SEGMENTS: Record<SegmentId, { label: string; description: string }> = {
-  unpaid_orders: { label: "Unpaid orders", description: "Created an order but never paid (no paid order since) — shows up live as soon as the order is created." },
+  unpaid_orders: { label: "Unpaid orders", description: "Every unpaid order (Pending / Payment Failed) of each user — shows up live as soon as the order is created." },
   unverified: { label: "Unverified sign-ups", description: "Signed up but haven't confirmed their email address." },
   no_orders: { label: "No purchase yet", description: "Active traders who never created an order." },
   failed_challenge: { label: "Failed challenge", description: "Latest challenge failed and no new paid order since — offer a retry." },
@@ -145,9 +149,13 @@ async function computeSegments(): Promise<Record<SegmentId, Recipient[]>> {
   // Plan names are resolved in parallel (one lookup per plan, not per order) so the list stays fast.
   const planNames = new Map<string, string>();
   await Promise.all([...new Set(orders.map((o) => o.planId))].map(async (id) => planNames.set(id, (await orderPlan({ planId: id })).planName)));
-  const withOrder = (r: Recipient, o: DBOrder): Recipient => ({
-    ...r, orderId: o.id, plan: planNames.get(o.planId) ?? o.planId, amount: Number(o.amountPaid), orderDate: o.createdAt,
-  });
+  const ref = (o: DBOrder): OrderRef => ({ orderId: o.id, plan: planNames.get(o.planId) ?? o.planId, amount: Number(o.amountPaid), orderDate: o.createdAt, status: o.status });
+  // One recipient per user (one email each), carrying all of their matching orders.
+  const withOrders = (r: Recipient, list: DBOrder[]): Recipient => {
+    const orders = list.map(ref);
+    const [o] = orders;
+    return { ...r, orderId: o!.orderId, plan: o!.plan, amount: o!.amount, orderDate: o!.orderDate, orders };
+  };
   for (const u of users) {
     const list = byUser.get(u.id) ?? [];
     const r = base(u);
@@ -158,13 +166,12 @@ async function computeSegments(): Promise<Record<SegmentId, Recipient[]>> {
     if (!list.length) out.no_orders.push(r);
 
     const paid = list.filter((o) => !UNPAID.has(o.status));
-    const lastPaid = Math.max(0, ...paid.map((o) => time(o.createdAt)));
-    // Shown immediately (no waiting period) so a just-created unpaid order appears live.
-    const unpaid = list.find((o) => UNPAID.has(o.status) && time(o.createdAt) > lastPaid);
-    if (unpaid) out.unpaid_orders.push(withOrder(r, unpaid));
+    // Every unpaid order of the user, not just one — shown immediately so a just-created order appears live.
+    const unpaid = list.filter((o) => UNPAID.has(o.status));
+    if (unpaid.length) out.unpaid_orders.push(withOrders(r, unpaid));
 
     const newest = paid[0];
-    if (newest && FAILED.has(newest.status)) out.failed_challenge.push(withOrder(r, newest));
+    if (newest && FAILED.has(newest.status)) out.failed_challenge.push(withOrders(r, paid.filter((o) => FAILED.has(o.status))));
   }
   return out;
 }
@@ -204,7 +211,9 @@ export function renderFollowUp(r: Recipient, input: { title: string; message: st
     : "";
   const account = input.account ?? "";
   const details: [string, string][] = [
-    ...(r.orderId ? ([["Order ID", esc(r.orderId)], ["Plan", esc(r.plan ?? "")], ["Amount", `$${(r.amount ?? 0).toFixed(2)}`]] as [string, string][]) : []),
+    ...(r.orders && r.orders.length > 1
+      ? r.orders.map((o): [string, string] => [esc(o.orderId), `${esc(o.plan)} · $${o.amount.toFixed(2)}`])
+      : r.orderId ? ([["Order ID", esc(r.orderId)], ["Plan", esc(r.plan ?? "")], ["Amount", `$${(r.amount ?? 0).toFixed(2)}`]] as [string, string][]) : []),
     ...(input.plans?.length ? priceRows(input.plans, input.couponPercent) : []),
   ];
   return emailHtml(fill(input.title, r, input.coupon, true, account), fill(input.message, r, input.coupon, true, account) + couponLine, {

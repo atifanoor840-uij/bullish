@@ -107,7 +107,7 @@ function AdminFollowUps() {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = (seg?.recipients ?? []).filter((r) => !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.orderId?.toLowerCase().includes(q));
+    const list = (seg?.recipients ?? []).filter((r) => !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.orderId?.toLowerCase().includes(q) || r.orders?.some((o) => o.orderId.toLowerCase().includes(q)));
     // Newest activity first, so a just-registered user / just-created order is always at the top.
     const at = (r: FollowUpRecipient) => new Date(r.orderDate ?? r.createdAt).getTime() || 0;
     return [...list].sort((a, b) => at(b) - at(a));
@@ -234,12 +234,13 @@ function AdminFollowUps() {
                           {recent(r) && <Badge tone="warning">Emailed {fmtDate(r.lastFollowUpAt!)}</Badge>}
                         </div>
                         <p className="truncate text-xs text-muted-foreground">{r.email} · joined {fmtDate(r.createdAt)}</p>
-                        {r.orderId && (
-                          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                        {(r.orders?.length ? r.orders : r.orderId ? [{ orderId: r.orderId, plan: r.plan ?? "", amount: r.amount ?? 0, orderDate: r.orderDate ?? "", status: "" }] : []).map((o) => (
+                          <p key={o.orderId} className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                             <CreditCard className="h-3 w-3" />
-                            <span className="text-foreground">{r.plan}</span>· ${r.amount?.toFixed(2)} · {r.orderId}{r.orderDate && ` · ${fmtDate(r.orderDate)}`}
+                            <span className="text-foreground">{o.plan}</span>· ${o.amount.toFixed(2)} · {o.orderId}{o.orderDate && ` · ${fmtDate(o.orderDate)}`}{o.status && ` · ${o.status}`}
                           </p>
-                        )}
+                        ))}
+                        {(r.orders?.length ?? 0) > 1 && <Badge tone="warning">{r.orders!.length} orders</Badge>}
                       </div>
                     </label>
                   ))}

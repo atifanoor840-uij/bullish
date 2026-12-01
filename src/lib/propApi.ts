@@ -63,6 +63,8 @@ export type FollowUpSegmentId = "unpaid_orders" | "unverified" | "no_orders" | "
 export type FollowUpRecipient = {
   userId: string; name: string; email: string; createdAt: string;
   orderId?: string; plan?: string; amount?: number; orderDate?: string; lastFollowUpAt?: string | null;
+  /** Every matching order of this user, newest first. */
+  orders?: { orderId: string; plan: string; amount: number; orderDate: string; status: string }[];
 };
 export type FollowUpDraft = { subject: string; title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; account?: string; planIds?: string[] };
 export type FollowUpPlan = { id: string; model: string; size: number; price: number; realPrice?: number };
