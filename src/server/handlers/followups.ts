@@ -251,8 +251,13 @@ export async function sendFollowUps(ctx: Ctx) {
   if (segment === "pricing" && !plans.length) throw new HttpError(400, "Pick at least one account for the price list.");
 
   const ids = new Set((Array.isArray(b.userIds) ? (b.userIds as unknown[]) : []).map((x) => str(x)));
-  const recipients = (await computeSegments())[segment].filter((r) => ids.has(r.userId));
-  if (!recipients.length) throw new HttpError(400, "Select at least one recipient from this audience.");
+  const users = (await computeSegments())[segment].filter((r) => ids.has(r.userId));
+  if (!users.length) throw new HttpError(400, "Select at least one recipient from this audience.");
+  // perOrder: a separate email for each of the user's orders, each showing only that order.
+  const perOrder = b.perOrder === true;
+  const recipients = perOrder
+    ? users.flatMap((r) => (r.orders?.length ? r.orders.map((o) => ({ ...r, orderId: o.orderId, plan: o.plan, amount: o.amount, orderDate: o.orderDate, orders: [o] })) : [r]))
+    : users;
   if (recipients.length > 200) throw new HttpError(400, "Send at most 200 emails per batch.");
 
   const failed: string[] = [];
@@ -265,7 +270,7 @@ export async function sendFollowUps(ctx: Ctx) {
       await logEmail(r, subj, html, ok);
     }));
   }
-  await audit(admin, "follow_up_send", segment, "email", `${SEGMENTS[segment].label}: "${subject}" → ${recipients.length - failed.length}/${recipients.length}`);
+  await audit(admin, "follow_up_send", segment, "email", `${SEGMENTS[segment].label}${perOrder ? " (per order)" : ""}: "${subject}" →${recipients.length - failed.length}/${recipients.length}`);
   return { sentCount: recipients.length - failed.length, failedCount: failed.length, failed };
 }
 

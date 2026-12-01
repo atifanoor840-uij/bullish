@@ -45,6 +45,8 @@ function AdminFollowUps() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [skipRecent, setSkipRecent] = useState(true);
+  /** Send a separate email for each of a user's orders instead of one combined email. */
+  const [perOrder, setPerOrder] = useState(false);
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const { busy, note, setNote, run } = useAction();
@@ -146,11 +148,16 @@ function AdminFollowUps() {
   const models = [...new Set((data?.plans ?? []).map((p) => p.model))];
   const needsPlans = segment === "pricing" && !planIds.size;
   const count = selected.size;
+  const splitOrders = hasOrder && perOrder;
+  // Emails that will actually go out: one per order when split, else one per person.
+  const emailCount = splitOrders
+    ? (seg?.recipients ?? []).filter((r) => selected.has(r.userId)).reduce((n, r) => n + Math.max(1, r.orders?.length ?? 0), 0)
+    : count;
   const send = async () => {
     if (!draft) return;
     let res = { sentCount: 0, failedCount: 0, failed: [] as string[] };
     setConfirm(false);
-    if (await run("send", async () => { res = await propApi.admin.sendFollowUps({ ...draft, segment, userIds: [...selected] }); })) {
+    if (await run("send", async () => { res = await propApi.admin.sendFollowUps({ ...draft, segment, userIds: [...selected], perOrder: splitOrders }); })) {
       setNote({
         tone: res.failedCount ? "error" : "success",
         text: `Sent ${res.sentCount} email${res.sentCount === 1 ? "" : "s"}${res.failedCount ? `, ${res.failedCount} failed: ${res.failed.join(", ")}` : "."}`,
@@ -215,6 +222,12 @@ function AdminFollowUps() {
                   <input type="checkbox" checked={skipRecent} onChange={(e) => applySkipRecent(e.target.checked)} className="accent-[#2563eb]" />
                   Skip if emailed in last 3 days
                 </label>
+                {hasOrder && (
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <input type="checkbox" checked={perOrder} onChange={(e) => setPerOrder(e.target.checked)} className="accent-[#2563eb]" />
+                    Separate email for each order
+                  </label>
+                )}
               </div>
               {!rows.length ? (
                 <EmptyState title="Nobody in this audience" body="When users match this segment they'll show up here." />
@@ -330,7 +343,7 @@ function AdminFollowUps() {
                 </div>
 
                 <Button variant="primary" className="w-full" busy={busy === "send"} disabled={!count || needsPlans || !draft.subject || !draft.title || !draft.message || !data.emailConfigured} onClick={() => setConfirm(true)}>
-                  <Send className="h-4 w-4" />Send to {count} {count === 1 ? "person" : "people"}
+                  <Send className="h-4 w-4" />Send to {count} {count === 1 ? "person" : "people"}{splitOrders && ` · ${emailCount} email${emailCount === 1 ? "" : "s"}`}
                 </Button>
                 {note && <Note tone={note.tone}>{note.text}</Note>}
               </div>
@@ -343,11 +356,12 @@ function AdminFollowUps() {
             title="Send follow-up emails?"
             footer={<>
               <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
-              <Button variant="primary" onClick={send}><Send className="h-4 w-4" />Send {count}</Button>
+              <Button variant="primary" onClick={send}><Send className="h-4 w-4" />Send {emailCount}</Button>
             </>}
           >
             <p className="text-sm text-muted-foreground">
               “<span className="text-foreground">{draft.subject}</span>” will be emailed to <b className="text-foreground">{count}</b> {count === 1 ? "person" : "people"} in <b className="text-foreground">{seg.label}</b>
+              {splitOrders && <> as <b className="text-foreground">{emailCount}</b> separate email{emailCount === 1 ? "" : "s"} (one per order)</>}
               {segment === "pricing" && <> with prices for <b className="text-foreground">{planIds.size}</b> account{planIds.size === 1 ? "" : "s"}</>}
               {draft.coupon && <> with coupon <b className="text-primary">{draft.coupon}</b></>}. This can't be undone.
             </p>

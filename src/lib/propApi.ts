@@ -248,7 +248,7 @@ export const propApi = {
     // Cache-buster so an edge/proxy can never return a stale audience list.
     followUps: () => get<FollowUpData>(`/api/follow-ups?t=${Date.now()}`),
     previewFollowUp: (b: FollowUpDraft & { withOrder?: boolean; couponPercent?: number }) => post<{ subject: string; html: string }>("/api/follow-ups/preview", b),
-    sendFollowUps: (b: FollowUpDraft & { segment: FollowUpSegmentId; userIds: string[] }) =>
+    sendFollowUps: (b: FollowUpDraft & { segment: FollowUpSegmentId; userIds: string[]; perOrder?: boolean }) =>
       post<{ sentCount: number; failedCount: number; failed: string[] }>("/api/follow-ups/send", b),
     pixelEvents: () => get("/api/pixel-events"),
   },
