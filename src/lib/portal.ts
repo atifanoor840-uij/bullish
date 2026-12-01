@@ -181,6 +181,7 @@ export function breachTrades(a: TradingAccount): BreachTrade[] {
   const reason = String(p.breachReason || p.ruleBreach?.message || "");
   if (rules.includes("minimum-holding-time") || /Minimum Holding Time/i.test(reason)) {
     return closedTrades(a)
+      .filter((t) => t.closed)
       .map((t) => ({ ...t, holdSeconds: Math.round((new Date(t.close_time).getTime() - new Date(t.open_time).getTime()) / 1000) }))
       .filter((t) => Number.isFinite(t.holdSeconds) && t.holdSeconds < 180)
       .map((t) => ({ rule: "Minimum Holding Time (3 Min)", ticket: t.ticket, symbol: t.symbol, volume: t.volume, open_time: t.open_time, close_time: t.close_time, holdSeconds: t.holdSeconds, profit: t.profit }));
@@ -198,7 +199,26 @@ export type Trade = {
   open_price?: number;
   close_price?: number;
   profit: number;
+  /** False for a position that is still open (no real close yet). */
+  closed: boolean;
 };
+
+/** Mirrors the server's isClosedTrade: open positions must not be judged by the 3-minute rule. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isClosedRaw(t: any): boolean {
+  if (!t) return false;
+  if (t.is_open === true || t.isOpen === true || t.open === true) return false;
+  if (t.is_closed === false || t.closed === false) return false;
+  const state = String(t.status ?? t.state ?? "").toLowerCase();
+  if (state && /open|active|running|pending/.test(state)) return false;
+  const open = new Date(t.open_time).getTime();
+  const close = new Date(t.close_time).getTime();
+  if (!Number.isFinite(open) || !Number.isFinite(close)) return false;
+  if (new Date(close).getUTCFullYear() < 2000) return false;
+  if (close <= open) return false; // open position reported with close_time = open_time
+  if ("close_price" in t && !(Number(t.close_price) > 0)) return false;
+  return true;
+}
 
 /** Closed trades from the synced statistics feed (newest first). */
 export function closedTrades(a: TradingAccount): Trade[] {
@@ -217,6 +237,7 @@ export function closedTrades(a: TradingAccount): Trade[] {
       open_price: t.open_price,
       close_price: t.close_price,
       profit: num(t.net_profit ?? t.profit ?? t.pnl),
+      closed: isClosedRaw(t),
     }))
     .sort((x, y) => new Date(y.close_time).getTime() - new Date(x.close_time).getTime());
 }

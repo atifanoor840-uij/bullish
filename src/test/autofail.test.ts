@@ -62,6 +62,7 @@ const account = (over: Partial<DBAccount> = {}): DBAccount => {
   return a;
 };
 const shortHold = { trades: [{ ticket: "2", symbol: "EURUSD", volume: 1, open_time: `${day}T10:00:00Z`, close_time: `${day}T10:01:00Z`, net_profit: 50 }] };
+const funded = { phase: "Funded (Live)" } as const;
 
 describe("auto-fail on hard rule breach", () => {
   beforeEach(() => {
@@ -77,7 +78,7 @@ describe("auto-fail on hard rule breach", () => {
   });
 
   it("fails the account, its order and emails the trader on a breach", async () => {
-    const res = await decorateAndEnforce(account({ statisticsPayload: shortHold }), order);
+    const res = await decorateAndEnforce(account({ ...funded, statisticsPayload: shortHold }), order);
     expect(res.status).toBe("Failed");
     expect(res.breachReason).toContain("Minimum Holding Time");
     expect(updates.find((u) => u.table === "orders")?.patch["status"]).toBe("Failed");
@@ -85,27 +86,41 @@ describe("auto-fail on hard rule breach", () => {
   });
 
   it("names the violating trade in the reason and stores it with the breach", async () => {
-    const res = await decorateAndEnforce(account({ statisticsPayload: shortHold }), order);
+    const res = await decorateAndEnforce(account({ ...funded, statisticsPayload: shortHold }), order);
     expect(res.breachReason).toContain("Trade #2 (60s)");
     const stored = (res.statisticsPayload as { ruleBreach: { trades: { ticket: string; holdSeconds: number; rule: string }[] } }).ruleBreach.trades;
     expect(stored).toEqual([expect.objectContaining({ ticket: "2", holdSeconds: 60, rule: "Minimum Holding Time (3 Min)" })]);
   });
 
   it("fails only once when two requests race", async () => {
-    const a = account({ statisticsPayload: shortHold });
+    const a = account({ ...funded, statisticsPayload: shortHold });
     await Promise.all([decorateAndEnforce(a, order), decorateAndEnforce(a, order)]);
     expect(notifications).toHaveLength(1);
   });
 
   it("does not re-fail an account the admin reinstated for that breach", async () => {
-    const res = await decorateAndEnforce(account({ statisticsPayload: { ...shortHold, _waivedBreaches: ["minimum-holding-time"] } }), order);
+    const res = await decorateAndEnforce(account({ ...funded, statisticsPayload: { ...shortHold, _waivedBreaches: ["minimum-holding-time"] } }), order);
     expect(res.status).toBe("Active");
     expect(res.ruleChecks.find((c) => c.id === "minimum-holding-time")?.status).toBe("warning");
     expect(notifications).toEqual([]);
   });
 
+  it("does not apply the 3-minute rule in the challenge phase", async () => {
+    const res = await decorateAndEnforce(account({ statisticsPayload: shortHold }), order);
+    expect(res.status).toBe("Active");
+    expect(res.ruleChecks.find((c) => c.id === "minimum-holding-time")?.status).toBe("passed");
+    expect(notifications).toEqual([]);
+  });
+
+  it("ignores a still-open trade reported with close_time = open_time (0s)", async () => {
+    const openTrade = { trades: [{ ticket: "403655375", symbol: "GBPUSD", open_time: `${day}T05:50:57Z`, close_time: `${day}T05:50:57Z`, net_profit: -17.5 }] };
+    const res = await decorateAndEnforce(account({ ...funded, statisticsPayload: openTrade }), order);
+    expect(res.status).toBe("Active");
+    expect(res.ruleChecks.find((c) => c.id === "minimum-holding-time")?.status).toBe("passed");
+  });
+
   it("never touches passed accounts", async () => {
-    const res = await decorateAndEnforce(account({ status: "Passed", statisticsPayload: shortHold }), order);
+    const res = await decorateAndEnforce(account({ ...funded, status: "Passed", statisticsPayload: shortHold }), order);
     expect(res.status).toBe("Passed");
     expect(updates).toEqual([]);
   });
@@ -129,7 +144,7 @@ describe("admin recheck", () => {
   });
 
   it("keeps a genuinely breached account failed and says why", async () => {
-    account({ status: "Failed", statisticsPayload: { ...shortHold, breachReason: "old" } });
+    account({ ...funded, status: "Failed", statisticsPayload: { ...shortHold, breachReason: "old" } });
     const res = await recheck("acc-1");
     expect(res.reactivated).toBe(false);
     expect(res.message).toContain("Trade #2");

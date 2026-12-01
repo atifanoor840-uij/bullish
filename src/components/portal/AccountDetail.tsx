@@ -273,8 +273,8 @@ function Overview({ account: a, info, trades, days, onRefresh, refreshing }: { a
       {
         id: "minimum-holding-time",
         label: "Minimum Holding Time (3 Min)",
-        status: trades.some((t) => (new Date(t.close_time).getTime() - new Date(t.open_time).getTime()) < 180_000) ? "failed" : "passed",
-        info: "All positions must be held for at least 3 minutes (180s) before closing.",
+        status: info.isFunded && trades.some((t) => t.closed && (new Date(t.close_time).getTime() - new Date(t.open_time).getTime()) < 180_000) ? "failed" : "passed",
+        info: info.isFunded ? "Funded stage: every closed position must be held for at least 3 minutes (180s)." : "Applies to the Funded stage only.",
       },
     ];
     if (!info.isFunded && info.target > 0) {

@@ -11,14 +11,36 @@ import type { DBAccount, DBOrder } from "./types";
 const STALE_MS = 30 * 60_000;
 const RETRY_MS = 2 * 60_000;
 
-type Trade = { ticket: string; symbol: string; volume: number; open_time: string; close_time: string; profit: number };
+type Trade = { ticket: string; symbol: string; volume: number; open_time: string; close_time: string; profit: number; closed: boolean };
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- external feed is untyped */
+/**
+ * True only for a position that has really been closed. Open positions in the feed carry an
+ * open flag/status, no (or a placeholder) close time, or no close price — they must never be
+ * judged by rules that measure a finished trade, such as the 3-minute minimum holding time.
+ */
+export function isClosedTrade(t: any): boolean {
+  if (!t) return false;
+  if (t.is_open === true || t.isOpen === true || t.open === true) return false;
+  if (t.is_closed === false || t.closed === false) return false;
+  const state = String(t.status ?? t.state ?? "").toLowerCase();
+  if (state && /open|active|running|pending/.test(state)) return false;
+  const open = new Date(t.open_time).getTime();
+  const close = new Date(t.close_time).getTime();
+  if (!Number.isFinite(open) || !Number.isFinite(close)) return false;
+  if (new Date(close).getUTCFullYear() < 2000) return false; // 1970 / 0000 placeholder
+  // The feed reports a still-open position with close_time = open_time (a "0s" trade): not closed.
+  if (close <= open) return false;
+  if ("close_price" in t && !(Number(t.close_price) > 0)) return false;
+  return true;
+}
+
 export function tradesOf(payload: any): Trade[] {
   const raw: any[] = payload?.statistics?.advanced_statistics?.charts?.recent_trades_duration || payload?.trades || [];
   return raw.map((t) => ({
     ticket: String(t.ticket ?? ""), symbol: String(t.symbol ?? ""), volume: Number(t.volume ?? 0),
     open_time: t.open_time, close_time: t.close_time, profit: Number(t.net_profit ?? t.profit ?? 0),
+    closed: isClosedTrade(t),
   }));
 }
 
@@ -103,9 +125,11 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
   const winningDays = [...byDay.values()].filter((pl) => pl >= size * 0.005).length;
   const minDays = limits.minDays;
 
-  // 3-minute minimum holding time
+  // 3-minute minimum holding time — Funded stage only (not Phase 1/2 challenge), and judged on
+  // closed trades only; an open position is still running.
+  const isFundedStage = acc.status === "Funded" || acc.phase === PHASE.FUNDED;
   const holdSecs = (t: Trade) => Math.round((new Date(t.close_time).getTime() - new Date(t.open_time).getTime()) / 1000);
-  const shortHoldTrades = trades.filter((t) => holdSecs(t) < 180);
+  const shortHoldTrades = isFundedStage ? trades.filter((t) => t.closed && holdSecs(t) < 180) : [];
   const shortHolds = shortHoldTrades.length;
   const profit = acc.balance - size;
 
@@ -190,7 +214,8 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
   // Tick scalping: closing 3 or more trades held under 10 seconds within 1 hour
   let tickScalpBreach = false;
   let tickScalpTrades: Trade[] = [];
-  const ultraShort = trades.filter((t) => new Date(t.close_time).getTime() - new Date(t.open_time).getTime() < 10_000);
+  // Closed trades only: open positions show up as 0s trades (close_time = open_time).
+  const ultraShort = trades.filter((t) => t.closed && new Date(t.close_time).getTime() - new Date(t.open_time).getTime() < 10_000);
   if (ultraShort.length >= 3) {
     const sorted = ultraShort.sort((a, b) => new Date(a.open_time).getTime() - new Date(b.open_time).getTime());
     for (let i = 0; i <= sorted.length - 3; i++) {
@@ -219,7 +244,7 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
     {
       id: "minimum-holding-time", label: "Minimum Holding Time (3 Min)",
       status: shortHolds ? "failed" : "passed",
-      info: shortHolds ? `${shortHolds} trade(s) closed in under 3 minutes (minimum 180s required) — ${ticketList(shortHoldTrades, (t) => `${holdSecs(t)}s`)}` : "All trades held for at least 3 minutes",
+      info: shortHolds ? `${shortHolds} trade(s) closed in under 3 minutes (minimum 180s required) — ${ticketList(shortHoldTrades, (t) => `${holdSecs(t)}s`)}` : isFundedStage ? "All closed trades held for at least 3 minutes" : "Applies to the Funded stage only",
       ...(shortHolds ? { trades: breachTrades(shortHoldTrades) } : {}),
     },
   ];

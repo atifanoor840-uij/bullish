@@ -173,6 +173,7 @@ describe("Bullish4ex Rulebook Validation", () => {
   describe("Instant and Funded Rules Engine Checks (decorateAccount)", () => {
     it("flags trades held under 3 minutes (180 seconds)", async () => {
       const dbAccount = makeDBAccount({
+        phase: "Funded (Live)",
         statisticsPayload: {
           trades: [
             {
