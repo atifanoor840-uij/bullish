@@ -55,7 +55,7 @@ export type DBInventory = {
 };
 
 export type DBOffer = {
-  id: string; name: string; type: "bogo" | "free_retry"; code?: string | null; description?: string | null; status: "active" | "paused";
+  id: string; name: string; type: "bogo" | "free_retry" | "combo"; code?: string | null; description?: string | null; status: "active" | "paused";
   startsAt?: string | null; expiresAt?: string | null; accountSizes: number[]; models: string[]; userIds: string[]; accountIds: string[];
   buyQuantity: number; freeQuantity: number; retryLimit: number; maxRedemptions: number; redeemedCount: number;
   createdAt?: string; updatedAt?: string;

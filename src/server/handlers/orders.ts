@@ -1,13 +1,14 @@
 import { PROOF_BUCKET, db, eq, signedUrl, uploadObject } from "../db";
 import { env } from "../env";
 import {
-  PHASE, WEEKEND_ADDON_PERCENT, accountsOfOrder, activateOrder, activationAccountId, audit, createNextStage, createStageAccount, ensureLegacyPlan, newOrderId, notify,
-  orderPlan, orderStatusForPhase, releaseInventory, stagesFor, withPlanNames, withUserNames,
+  PHASE, WEEKEND_ADDON_PERCENT, accountsOfOrder, activateOrder, activationAccountId, audit, comboItems, comboOfferId, comboPriceOf, comboTag,
+  createNextStage, createStageAccount, ensureComboPlan, ensureLegacyPlan, newOrderId, notify, offerLive, orderPlan, orderStatusForPhase,
+  releaseInventory, sizeLabel, stagesFor, withPlanNames, withUserNames,
 } from "../core";
 import { HttpError, body, hmacHex, isAdmin, json, numv, origin, query, requireAdmin, requireUser, safeEqual, str, type Ctx } from "../http";
 import { couponExpired } from "./catalog";
 import { bullishCheckoutUrl, bullishIdForPrice } from "../../lib/bullishCheckout";
-import type { DBAccount, DBAffiliate, DBCoupon, DBOrder, DBPricingPlan, DBReferral } from "../types";
+import type { DBAccount, DBAffiliate, DBCoupon, DBOffer, DBOrder, DBPricingPlan, DBReferral } from "../types";
 
 export async function listOrders(ctx: Ctx) {
   const user = await requireUser(ctx);
@@ -27,9 +28,47 @@ export async function createOrder(ctx: Ctx) {
   const user = await requireUser(ctx);
   const b = await body(ctx);
   // Crypto (NOWPayments / manual QR) or Card (Bullish hosted checkout).
-  const planId = str(b.planId), paymentMethod = str(b.paymentMethod) || "Crypto";
+  const paymentMethod = str(b.paymentMethod) || "Crypto";
   const pm = paymentMethod.toLowerCase();
   if (!pm.includes("crypto") && !pm.includes("card")) throw new HttpError(400, "Unsupported payment method.");
+
+  // Combo offer purchase: fixed exact price, no coupons or crypto discount applied.
+  const offerId = str(b.offerId);
+  if (offerId) {
+    const offer = await db.one<DBOffer>("offers", { id: eq(offerId) });
+    if (!offer || offer.type !== "combo" || !offerLive(offer)) throw new HttpError(400, "This combo offer is not available right now.");
+    if (offer.userIds?.length && !offer.userIds.includes(user.id)) throw new HttpError(403, "This combo offer is not available for your account.");
+    const items = comboItems(offer);
+    const amount = +comboPriceOf(offer).toFixed(2);
+    if (!items.length || amount <= 0) throw new HttpError(400, "This combo offer is not configured properly.");
+    if (b.expectedAmount !== undefined && Math.abs(numv(b.expectedAmount) - amount) > 0.01) {
+      throw new HttpError(409, "The price changed. Please review the new total.", { code: "PRICE_CHANGED", amount });
+    }
+    const primary = items[0]!;
+    const planId = await ensureComboPlan(primary.model, primary.size, amount);
+    const now = new Date().toISOString();
+    const [order] = await db.insert<DBOrder>("orders", {
+      id: newOrderId(), userId: user.id, planId, couponUsed: comboTag(offer.id), amountPaid: amount, paymentMethod, status: "Pending",
+      gatewayRef: "", createdAt: now, updatedAt: now, referralBalanceApplied: 0, weekendHoldingAddon: false, legacyRules: false,
+    });
+    if (!order) throw new HttpError(500, "Could not create the order.");
+    const itemsSummary = items.map((i) => `${sizeLabel(i.size)} ${i.model}`).join(" + ");
+    const planName = `${primary.model} ${sizeLabel(primary.size)} · Combo (${items.map((i) => sizeLabel(i.size)).join(" + ")})`;
+    await notify(user.id, "Order created", `Order ${order.id} for ${offer.name} (${itemsSummary} — $${amount}) is awaiting payment.`, "info", "email", user.email, {
+      details: [
+        ["Order ID", order.id],
+        ["Combo Offer", offer.name],
+        ["Accounts", itemsSummary],
+        ["Payment method", paymentMethod],
+        ["Amount", `$${amount.toFixed(2)}`],
+        ["Status", "Awaiting payment"],
+      ],
+      cta: { label: "View order", url: `${origin(ctx)}/dashboard` },
+    });
+    return { order: { ...order, planName } };
+  }
+
+  const planId = str(b.planId);
   const plan = await db.one<DBPricingPlan>("pricing_plans", { id: eq(planId) });
   if (!plan) throw new HttpError(404, "Plan not found.");
   if (plan.status !== "active") throw new HttpError(400, "This plan is not available in the pricing catalog.");
@@ -43,6 +82,7 @@ export async function createOrder(ctx: Ctx) {
   let discount = 0;
   let affiliate: DBAffiliate | null = null;
   if (code) {
+    if (code.startsWith("COMBO:")) throw new HttpError(400, "This coupon code is invalid or expired.");
     const coupon = await db.one<DBCoupon>("coupons", { code: eq(code) });
     if (coupon && coupon.status === "active" && !couponExpired(coupon)) {
       if (isFlex) code = "";
@@ -174,7 +214,7 @@ export async function payOrder(ctx: Ctx) {
   if (method.includes("crypto qr")) throw new HttpError(400, "Submit your crypto payment proof instead.");
   if (method.includes("crypto") || method.includes("nowpayments")) {
     if (!env.nowpayments.apiKey) throw new HttpError(503, "Crypto payments are not configured yet (NOWPAYMENTS_API_KEY).");
-    const { planName } = await orderPlan(order);
+    const planName = (await withPlanNames([order]))[0]?.planName ?? (await orderPlan(order)).planName;
     const origin = env.appUrl || ctx.url.origin;
     const res = await fetch("https://api.nowpayments.io/v1/invoice", {
       method: "POST",
@@ -196,10 +236,11 @@ export async function payOrder(ctx: Ctx) {
     return { provider: "nowpayments", checkoutUrl: data.invoice_url, gatewayRef };
   }
   if (method.includes("card")) {
-    const { planName } = await orderPlan(order);
+    const planName = (await withPlanNames([order]))[0]?.planName ?? (await orderPlan(order)).planName;
     const plan = await db.one<DBPricingPlan>("pricing_plans", { id: eq(order.planId) });
-    // An activation order must be charged its own fee, never the plan's initial price.
-    const productId = activationAccountId(order.id) ? bullishIdForPrice(order.amountPaid) : bullishIdForPrice(order.amountPaid, Number(plan?.price));
+    // Activation and combo orders must be charged their own fixed amount, never the single plan's catalog price.
+    const fixedAmountOrder = !!activationAccountId(order.id) || !!comboOfferId(order);
+    const productId = fixedAmountOrder ? bullishIdForPrice(order.amountPaid) : bullishIdForPrice(order.amountPaid, Number(plan?.price));
     if (!productId) throw new HttpError(400, `Card payment is not available for $${order.amountPaid.toFixed(2)}. Please pay with crypto.`);
     const gatewayRef = `bullish:${productId}:platform=${platform}`;
     await db.update("orders", { id: eq(order.id) }, { gatewayRef, updatedAt: new Date().toISOString() });

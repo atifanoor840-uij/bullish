@@ -39,7 +39,7 @@ function Orders() {
                 { key: "id", label: "Order", render: (o) => <span className="font-mono text-xs">{o.id}</span> },
                 { key: "plan", label: "Challenge", render: (o) => <span className="font-medium">{o.planName || o.planId}</span> },
                 { key: "date", label: "Date", render: (o) => <span className="text-muted-foreground">{fmtDate(o.createdAt)}</span> },
-                { key: "method", label: "Payment", render: (o) => <span className="text-muted-foreground">{o.paymentMethod}{o.couponUsed ? ` · ${o.couponUsed}` : ""}</span> },
+                { key: "method", label: "Payment", render: (o) => <span className="text-muted-foreground">{o.paymentMethod}{o.couponUsed ? ` · ${o.couponUsed.startsWith("COMBO:") ? "Combo" : o.couponUsed}` : ""}</span> },
                 { key: "amount", label: "Amount", render: (o) => <span className="font-semibold tabular-nums">{money(o.amountPaid)}</span> },
                 { key: "status", label: "Status", render: (o) => <Badge>{o.status}</Badge> },
                 {

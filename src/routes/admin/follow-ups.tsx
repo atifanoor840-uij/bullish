@@ -47,6 +47,8 @@ function AdminFollowUps() {
   const [skipRecent, setSkipRecent] = useState(true);
   /** Send a separate email for each of a user's orders instead of one combined email. */
   const [perOrder, setPerOrder] = useState(false);
+  /** Orders the admin unticked; an order is included when its user is selected and it isn't here. */
+  const [excludedOrders, setExcludedOrders] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const { busy, note, setNote, run } = useAction();
@@ -69,6 +71,7 @@ function AdminFollowUps() {
       setSelected(new Set(seg.recipients.filter((r) => !skipRecent || !recent(r)).map((r) => r.userId)));
       seen.current = new Set(seg.recipients.map((r) => r.userId));
       setArrived(new Set());
+      setExcludedOrders(new Set());
       setNote(null);
       return;
     }
@@ -129,9 +132,39 @@ function AdminFollowUps() {
     return () => clearTimeout(t);
   }, [draft, hasOrder, coupon]);
 
-  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const orderIdsOf = (r: FollowUpRecipient) => (r.orders ?? []).map((o) => o.orderId);
+  const toggle = (id: string) => {
+    // Re-ticking a user includes all of their orders again.
+    const r = seg?.recipients.find((x) => x.userId === id);
+    if (r && !selected.has(id)) setExcludedOrders((ex) => { const n = new Set(ex); orderIdsOf(r).forEach((o) => n.delete(o)); return n; });
+    setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  };
+  const orderOn = (r: FollowUpRecipient, orderId: string) => selected.has(r.userId) && !excludedOrders.has(orderId);
+  const toggleOrder = (r: FollowUpRecipient, orderId: string) => {
+    const all = orderIdsOf(r);
+    const ex = new Set(excludedOrders);
+    if (orderOn(r, orderId)) {
+      ex.add(orderId);
+      // Last order unticked → the user is no longer selected.
+      if (all.every((o) => ex.has(o))) {
+        all.forEach((o) => ex.delete(o));
+        setSelected((s) => { const n = new Set(s); n.delete(r.userId); return n; });
+      }
+    } else if (!selected.has(r.userId)) {
+      // Ticking one order of an unselected user selects just that order.
+      all.forEach((o) => (o === orderId ? ex.delete(o) : ex.add(o)));
+      setSelected((s) => new Set(s).add(r.userId));
+    } else {
+      ex.delete(orderId);
+    }
+    setExcludedOrders(ex);
+  };
   const allShown = rows.length > 0 && rows.every((r) => selected.has(r.userId));
-  const toggleAll = () => setSelected((s) => {
+  const toggleAll = () => {
+    if (!allShown) setExcludedOrders((ex) => { const n = new Set(ex); rows.forEach((r) => orderIdsOf(r).forEach((o) => n.delete(o))); return n; });
+    selectRows();
+  };
+  const selectRows = () => setSelected((s) => {
     const n = new Set(s);
     rows.forEach((r) => (allShown ? n.delete(r.userId) : n.add(r.userId)));
     return n;
@@ -149,15 +182,15 @@ function AdminFollowUps() {
   const needsPlans = segment === "pricing" && !planIds.size;
   const count = selected.size;
   const splitOrders = hasOrder && perOrder;
-  // Emails that will actually go out: one per order when split, else one per person.
-  const emailCount = splitOrders
-    ? (seg?.recipients ?? []).filter((r) => selected.has(r.userId)).reduce((n, r) => n + Math.max(1, r.orders?.length ?? 0), 0)
-    : count;
+  const chosen = (seg?.recipients ?? []).filter((r) => selected.has(r.userId));
+  const pickedOrderIds = hasOrder ? chosen.flatMap(orderIdsOf).filter((o) => !excludedOrders.has(o)) : [];
+  // Emails that will actually go out: one per ticked order when split, else one per person.
+  const emailCount = splitOrders ? chosen.reduce((n, r) => n + (r.orders?.length ? orderIdsOf(r).filter((o) => !excludedOrders.has(o)).length : 1), 0) : count;
   const send = async () => {
     if (!draft) return;
     let res = { sentCount: 0, failedCount: 0, failed: [] as string[] };
     setConfirm(false);
-    if (await run("send", async () => { res = await propApi.admin.sendFollowUps({ ...draft, segment, userIds: [...selected], perOrder: splitOrders }); })) {
+    if (await run("send", async () => { res = await propApi.admin.sendFollowUps({ ...draft, segment, userIds: [...selected], perOrder: splitOrders, ...(hasOrder ? { orderIds: pickedOrderIds } : {}) }); })) {
       setNote({
         tone: res.failedCount ? "error" : "success",
         text: `Sent ${res.sentCount} email${res.sentCount === 1 ? "" : "s"}${res.failedCount ? `, ${res.failedCount} failed: ${res.failed.join(", ")}` : "."}`,
@@ -247,12 +280,27 @@ function AdminFollowUps() {
                           {recent(r) && <Badge tone="warning">Emailed {fmtDate(r.lastFollowUpAt!)}</Badge>}
                         </div>
                         <p className="truncate text-xs text-muted-foreground">{r.email} · joined {fmtDate(r.createdAt)}</p>
-                        {(r.orders?.length ? r.orders : r.orderId ? [{ orderId: r.orderId, plan: r.plan ?? "", amount: r.amount ?? 0, orderDate: r.orderDate ?? "", status: "" }] : []).map((o) => (
-                          <p key={o.orderId} className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                        {r.orders?.length ? r.orders.map((o) => (
+                          // Each order has its own tick, so the admin picks exactly which orders get emailed.
+                          <span
+                            key={o.orderId}
+                            role="checkbox"
+                            aria-checked={orderOn(r, o.orderId)}
+                            tabIndex={0}
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleOrder(r, o.orderId); }}
+                            onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleOrder(r, o.orderId); } }}
+                            className={cx("mt-1 flex flex-wrap items-center gap-x-2 rounded px-1 -mx-1 text-xs hover:bg-white/[0.04]", orderOn(r, o.orderId) ? "text-muted-foreground" : "text-muted-foreground/50 line-through")}
+                          >
+                            <input type="checkbox" readOnly tabIndex={-1} checked={orderOn(r, o.orderId)} className="pointer-events-none accent-[#2563eb]" />
                             <CreditCard className="h-3 w-3" />
                             <span className="text-foreground">{o.plan}</span>· ${o.amount.toFixed(2)} · {o.orderId}{o.orderDate && ` · ${fmtDate(o.orderDate)}`}{o.status && ` · ${o.status}`}
+                          </span>
+                        )) : r.orderId && (
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                            <CreditCard className="h-3 w-3" />
+                            <span className="text-foreground">{r.plan}</span>· ${r.amount?.toFixed(2)} · {r.orderId}{r.orderDate && ` · ${fmtDate(r.orderDate)}`}
                           </p>
-                        ))}
+                        )}
                         {(r.orders?.length ?? 0) > 1 && <Badge tone="warning">{r.orders!.length} orders</Badge>}
                       </div>
                     </label>

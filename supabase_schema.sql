@@ -412,3 +412,8 @@ insert into public.pricing_plans (id, model, size, price, status) values
   ('pp-two-step-100k', 'Two Step', 100000, 499, 'active'),
   ('pp-instant-50k',   'Instant',  50000,  749, 'active')
 on conflict (id) do update set price = excluded.price, status = excluded.status;
+
+-- ------------------------------------------------ seed starter $5K + $3K ($10) combo offer
+insert into public.offers (id, name, type, description, status, "accountSizes", "models", "buyQuantity", "freeQuantity", "retryLimit", "maxRedemptions") values
+  ('offer-combo-5k-3k', '$5K + $3K Combo Offer', 'combo', '$5K + $3K Two Step evaluation accounts in one bundle for $10.', 'active', '[5000,3000]'::jsonb, '["Two Step","Two Step"]'::jsonb, 10, 0, 0, 0)
+on conflict (id) do nothing;

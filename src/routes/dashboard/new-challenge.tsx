@@ -1,12 +1,12 @@
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef as useReactRef, useState, type ReactNode } from "react";
-import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, ArrowLeft, Lock, Bitcoin, CreditCard } from "lucide-react";
+import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, ArrowLeft, Lock, Bitcoin, CreditCard, Layers } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Field, Loading, Note, PageHeader, cx, inputCls, useApi } from "@/components/portal/ui";
 import { PayOrder } from "@/components/portal/Checkout";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
 import { money, num, price, sizeLabel } from "@/lib/portal";
 import { isPopularSize } from "@/lib/site-data";
-import { bogoBadge, bogoFor, isLive, isPublic, offerSummary } from "@/lib/offers";
+import { bogoBadge, bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic, offerSummary } from "@/lib/offers";
 import { trackPixel } from "@/lib/metaPixel";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
 
@@ -167,6 +167,7 @@ function NewChallenge() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
+  const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
   // The payment step is a real history entry (?step=payment) so the browser back button returns to step 1.
   const router = useRouter();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
@@ -200,13 +201,20 @@ function NewChallenge() {
   const activeModel = models.includes(model) ? model : (models[0] ?? model);
   const sizes = useMemo(() => (data?.plans ?? []).filter((p) => p.model === activeModel).sort((a, b) => a.size - b.size), [data, activeModel]);
 
-  // Deep link from the landing pricing: /dashboard/new-challenge?plan=<planId>&coupon=<couponCode>
+  // Deep link from the landing pricing: /dashboard/new-challenge?plan=<planId>&coupon=<couponCode> or ?combo=<offerId>
   useEffect(() => {
     trackPixel("PageView");
     const params = new URLSearchParams(window.location.search);
     const id = params.get("plan");
     const p = data?.plans.find((x) => x.id === id);
     if (p) { setModel(p.model); setSize(p.size); }
+
+    const comboParam = params.get("combo")?.trim();
+    if (comboParam && data?.offers) {
+      const combos = comboFor(data.offers);
+      const match = combos.find((o) => o.id === comboParam) ?? (comboParam === "1" || comboParam === "true" ? combos[0] : undefined);
+      if (match) setSelectedComboId(match.id);
+    }
 
     // Auto-apply coupon from URL or find best active promo coupon
     if (data?.coupons && !code) {
@@ -227,6 +235,11 @@ function NewChallenge() {
     }
   }, [data]);
 
+  const comboOffers = useMemo(() => comboFor(data?.offers ?? []), [data?.offers]);
+  const selectedCombo = useMemo(() => comboOffers.find((o) => o.id === selectedComboId) ?? null, [comboOffers, selectedComboId]);
+  const selectedComboItems = useMemo(() => (selectedCombo ? comboItems(selectedCombo) : []), [selectedCombo]);
+  const comboPrice = selectedCombo ? comboPriceOf(selectedCombo) : 0;
+
   const plan = sizes.find((p) => p.size === size) ?? sizes[0];
   const payMethod = method;
   // Coupons never apply to the Flex initial price.
@@ -235,10 +248,12 @@ function NewChallenge() {
   const tileCoupon = data?.coupons.find((c) => c.code === code.trim().toUpperCase() && c.status === "active" && !c.isExpired);
   const coupon = isFlex ? undefined : data?.coupons.find((c) => c.code === code.trim().toUpperCase() && c.status === "active" && !c.isExpired);
 
-  const total = plan
+  const total = selectedCombo
+    ? comboPrice
+    : plan
     ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: payMethod.toLowerCase().includes("crypto"), referralBalance: data?.referralBalance ?? 0, useReferralBalance: useRef })
     : 0;
-  const base = plan ? plan.price * (weekend ? 1.2 : 1) : 0;
+  const base = selectedCombo ? comboPrice : plan ? plan.price * (weekend ? 1.2 : 1) : 0;
   const isCrypto = payMethod.toLowerCase().includes("crypto");
   // Flex activation fee (paid only after passing) carries a flat 5% discount.
   const activationFull = Math.max(0, (plan?.realPrice ?? DEFAULT_REAL_PRICE[plan?.size ?? 100000] ?? 529) - (plan?.price ?? 9));
@@ -246,7 +261,16 @@ function NewChallenge() {
   const planOffers = plan ? bogoFor(data?.offers ?? [], plan.model, plan.size) : [];
 
   useEffect(() => {
-    if (plan) {
+    if (selectedCombo) {
+      trackPixel("ViewContent", {
+        content_name: selectedCombo.name,
+        content_category: "Combo Offer",
+        content_ids: [selectedCombo.id],
+        content_type: "product",
+        value: comboPrice,
+        currency: "USD",
+      });
+    } else if (plan) {
       trackPixel("ViewContent", {
         content_name: `${activeModel} ${sizeLabel(plan.size)}`,
         content_category: "Challenge Plan",
@@ -256,29 +280,38 @@ function NewChallenge() {
         currency: "USD",
       });
     }
-  }, [plan?.id, activeModel]);
+  }, [plan?.id, activeModel, selectedCombo?.id]);
 
   const place = async (expected = total) => {
-    if (!plan) return;
+    if (!selectedCombo && !plan) return;
     const isCard = method === "Card";
     // Card: check a Bullish product exists for this price before creating the order.
-    if (isCard && !bullishIdForPrice(expected, plan.price)) {
+    const hasBullishCard = selectedCombo ? bullishIdForPrice(expected) : bullishIdForPrice(expected, plan!.price);
+    if (isCard && !hasBullishCard) {
       setErr(`Card payment is not available for ${money(expected)} right now. Please pay with crypto.`);
       return;
     }
+    const primaryCombo = selectedComboItems[0];
+    const comboPlanId = primaryCombo
+      ? `pp-${primaryCombo.model.toLowerCase().replace(/\s+/g, "-")}-${primaryCombo.size / 1000}k`
+      : (plan?.id ?? "");
     setBusy(true);
     setErr("");
     try {
-      const { order } = await propApi.orders.create({ planId: plan.id, paymentMethod: payMethod, couponUsed: coupon?.code || code.trim().toUpperCase(), weekendHoldingAddon: weekend, useReferralBalance: useRef, expectedAmount: expected });
+      const { order } = await propApi.orders.create(
+        selectedCombo
+          ? { offerId: selectedCombo.id, planId: comboPlanId, paymentMethod: payMethod, expectedAmount: expected }
+          : { planId: plan!.id, paymentMethod: payMethod, couponUsed: coupon?.code || code.trim().toUpperCase(), weekendHoldingAddon: weekend, useReferralBalance: useRef, expectedAmount: expected },
+      );
 
       // Meta Pixel: Track InitiateCheckout
       trackPixel("InitiateCheckout", {
-        content_name: `${activeModel} ${sizeLabel(plan.size)}`,
-        content_ids: [plan.id],
+        content_name: selectedCombo ? selectedCombo.name : `${activeModel} ${sizeLabel(plan!.size)}`,
+        content_ids: [selectedCombo ? selectedCombo.id : plan!.id],
         content_type: "product",
         value: order.amountPaid ?? expected,
         currency: "USD",
-        num_items: 1,
+        num_items: selectedCombo ? selectedComboItems.length : 1,
       });
 
       if (!payMethod.toLowerCase().includes("crypto qr")) {
@@ -310,20 +343,24 @@ function NewChallenge() {
 
   if (loading && !data) return <Card><Loading label="Loading challenges…" /></Card>;
   if (error) return <ErrorNote message={error} onRetry={reload} />;
-  if (!data?.plans.length) return <Card><EmptyState title="No challenges available right now" body="Please check back soon." /></Card>;
+  if (!data || (!data.plans.length && !comboOffers.length)) return <Card><EmptyState title="No challenges available right now" body="Please check back soon." /></Card>;
 
   // Step 1 shows the price before the payment-method discount (crypto -5% is applied in step 2).
-  const configTotal = plan
+  // Combo offers always stay at their exact fixed price.
+  const configTotal = selectedCombo
+    ? comboPrice
+    : plan
     ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: false, referralBalance: data?.referralBalance ?? 0, useReferralBalance: useRef })
     : 0;
-  const promo = tileCoupon ?? undefined;
-  const promoOffer = data?.offers[0];
+  const promo = selectedCombo ? undefined : (tileCoupon ?? undefined);
+  const promoOffer = selectedCombo ?? data?.offers[0];
   const promoExpires = promo?.expiresAt ?? promoOffer?.expiresAt;
+  const comboCapital = selectedComboItems.reduce((s, i) => s + i.size, 0);
 
   if (order) {
     return (
       <>
-        <PageHeader title="Complete your payment" subtitle={`Order ${order.id} · ${activeModel} ${sizeLabel(plan?.size ?? 0)}`} />
+        <PageHeader title="Complete your payment" subtitle={`Order ${order.id} · ${order.planName || `${activeModel} ${sizeLabel(plan?.size ?? 0)}`}`} />
         <Card className="max-w-xl p-6">
           <PayOrder orderId={order.id} amount={order.amountPaid} paymentMethod={order.paymentMethod} platform={platform} onDone={() => (window.location.href = "/dashboard/orders")} />
         </Card>
@@ -363,13 +400,14 @@ function NewChallenge() {
   const capitalCard = (amount: number, children: ReactNode) => (
     <div id="challenge-summary" className="overflow-hidden rounded-3xl border border-white/[0.06] bg-[#0f1424] scroll-mt-24">
       <div className="bg-gradient-to-br from-[#1d5fff] to-[#3b8bff] px-6 pt-7 pb-16 sm:px-8">
-        <p className="text-[11px] font-bold tracking-[0.18em] text-white/80">VIRTUAL CAPITAL</p>
-        <p className="font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">{money(plan?.size ?? 0, 0)}</p>
+        <p className="text-[11px] font-bold tracking-[0.18em] text-white/80">{selectedCombo ? "COMBO VIRTUAL CAPITAL" : "VIRTUAL CAPITAL"}</p>
+        <p className="font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">{money(selectedCombo ? comboCapital : (plan?.size ?? 0), 0)}</p>
       </div>
       <div className="-mt-10 space-y-3 px-4 pb-6 sm:px-6">
         <div className="rounded-2xl border border-white/[0.08] bg-[#131a2c] py-6 text-center">
-          {base - amount > 0.005 && <p className="text-sm text-muted-foreground line-through">{money(base)}</p>}
+          {!selectedCombo && base - amount > 0.005 && <p className="text-sm text-muted-foreground line-through">{money(base)}</p>}
           <p className="font-display text-4xl font-extrabold">{money(amount)}</p>
+          {selectedCombo && <p className="mt-1 text-xs font-medium text-gold">Fixed combo price · {selectedComboItems.length} accounts included</p>}
         </div>
         {children}
       </div>
@@ -390,24 +428,34 @@ function NewChallenge() {
   );
 
   if (step === 2) {
-    const cryptoPrice = plan
+    const cryptoPrice = selectedCombo
+      ? comboPrice
+      : plan
       ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: true, referralBalance: data.referralBalance, useReferralBalance: useRef })
       : 0;
+    const cardComboAvailable = !selectedCombo || !!bullishIdForPrice(comboPrice);
     const methods = [
-      { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: cryptoPrice, note: coupon ? `${coupon.discountPercent}% + 5% extra = ${coupon.discountPercent + 5}% OFF` : "Extra 5% OFF with crypto",
+      { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: cryptoPrice, note: selectedCombo ? "Fixed combo price" : coupon ? `${coupon.discountPercent}% + 5% extra = ${coupon.discountPercent + 5}% OFF` : "Extra 5% OFF with crypto",
         on: "border-profit/70 bg-gradient-to-b from-profit/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--profit)]", iconCls: "border-profit/40 bg-profit/15 text-profit", priceCls: "bg-profit/15 text-profit", noteCls: "text-profit/80" },
-      { id: "Card" as const, title: "Card", sub: "Visa, Mastercard & more", icon: <CreditCard className="h-7 w-7" />, amount: configTotal, note: coupon ? `${coupon.discountPercent}% OFF applied` : "Secure card checkout",
+      { id: "Card" as const, title: "Card", sub: "Visa, Mastercard & more", icon: <CreditCard className="h-7 w-7" />, amount: configTotal, note: selectedCombo ? (cardComboAvailable ? "Fixed combo price" : "Unavailable for this amount — use Crypto") : coupon ? `${coupon.discountPercent}% OFF applied` : "Secure card checkout",
         on: "border-primary/70 bg-gradient-to-b from-primary/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--primary)]", iconCls: "border-primary/40 bg-primary/15 text-primary", priceCls: "bg-primary/15 text-primary", noteCls: "text-primary/80" },
     ];
-    const summary: [string, ReactNode, string?][] = [
-      ["Program", activeModel],
-      ["Account Size", money(plan?.size ?? 0, 0)],
-      ["Platform", platform],
-      ...(weekend ? [["Weekend Holding", "+20%"] as [string, ReactNode]] : []),
-      ...(coupon ? [[`Promo ${coupon.code}`, `-${coupon.discountPercent}%`, "text-profit"] as [string, ReactNode, string]] : []),
-      ["Base Price", money(base)],
-      ...(activeModel === "Flex" ? [["Activation (on pass)", money(activationFee), "text-amber-400"] as [string, ReactNode, string]] : []),
-    ];
+    const summary: [string, ReactNode, string?][] = selectedCombo
+      ? [
+          ["Combo Offer", selectedCombo.name],
+          ["Accounts", selectedComboItems.map((i) => `${sizeLabel(i.size)} ${i.model}`).join(" + ")],
+          ["Platform", platform],
+          ["Total Price", money(comboPrice), "text-profit"],
+        ]
+      : [
+          ["Program", activeModel],
+          ["Account Size", money(plan?.size ?? 0, 0)],
+          ["Platform", platform],
+          ...(weekend ? [["Weekend Holding", "+20%"] as [string, ReactNode]] : []),
+          ...(coupon ? [[`Promo ${coupon.code}`, `-${coupon.discountPercent}%`, "text-profit"] as [string, ReactNode, string]] : []),
+          ["Base Price", money(base)],
+          ...(activeModel === "Flex" ? [["Activation (on pass)", money(activationFee), "text-amber-400"] as [string, ReactNode, string]] : []),
+        ];
 
     return (
       <>
@@ -470,17 +518,93 @@ function NewChallenge() {
     <>
       {header}
 
+      {/* Combo Offers */}
+      {comboOffers.length > 0 && (
+        <div className="mb-8 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-gold uppercase">
+              <Layers className="h-3.5 w-3.5" />Combo Offers
+            </p>
+            {selectedCombo && (
+              <button
+                type="button"
+                onClick={() => setSelectedComboId(null)}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Switch to single account
+              </button>
+            )}
+          </div>
+          <div className={cx("grid gap-4", comboOffers.length > 1 && "md:grid-cols-2")}>
+            {comboOffers.map((o) => {
+              const on = selectedCombo?.id === o.id;
+              const items = comboItems(o);
+              const cPrice = comboPriceOf(o);
+              return (
+                <div
+                  key={o.id}
+                  className={cx(
+                    "relative flex flex-col justify-between gap-4 rounded-2xl border p-5 transition sm:flex-row sm:items-center",
+                    on
+                      ? "border-gold bg-gradient-to-r from-gold/15 via-primary/10 to-transparent shadow-[0_0_35px_-12px_rgba(234,179,8,0.45)]"
+                      : "border-primary/30 bg-[#121726] hover:border-primary/60",
+                  )}
+                >
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-gold uppercase">
+                        <Sparkles className="h-3 w-3" />Combo Offer
+                      </span>
+                      {o.expiresAt && new Date(o.expiresAt).getTime() > Date.now() && <Countdown expiresAt={o.expiresAt} compact />}
+                    </div>
+                    <h2 className="font-display text-lg font-bold">{o.name}</h2>
+                    {o.description && <p className="text-xs text-muted-foreground">{o.description}</p>}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {items.map((item, idx) => (
+                        <span key={idx} className="inline-flex items-center gap-1.5">
+                          {idx > 0 && <span className="text-xs font-bold text-gold">+</span>}
+                          <span className="rounded-lg border border-white/10 bg-background/60 px-2.5 py-1 text-xs font-semibold">
+                            {sizeLabel(item.size)} {item.model}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
+                    <div className="text-left sm:text-right">
+                      <p className="font-display text-3xl font-extrabold text-foreground">{price(cPrice)}</p>
+                      <p className="text-[11px] text-muted-foreground">Fixed total</p>
+                    </div>
+                    <Button
+                      variant={on ? "primary" : "ghost"}
+                      size="sm"
+                      onClick={() => {
+                        setSelectedComboId(on ? null : o.id);
+                        setErr("");
+                        if (!on) document.getElementById("challenge-summary")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                      }}
+                    >
+                      {on ? <><Check className="h-3.5 w-3.5" />Selected</> : `Select Combo — ${price(cPrice)}`}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Evaluation model tabs */}
       <div className="mb-6 flex justify-center">
         <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/[0.06] bg-[#121726] p-1.5">
           {models.map((m) => {
             const meta = MODEL_META[m];
-            const on = m === activeModel;
+            const on = !selectedCombo && m === activeModel;
             const flexFrom = m === "Flex" ? data.plans.filter((p) => p.model === "Flex").sort((a, b) => a.price - b.price)[0]?.price : undefined;
             return (
               <button
                 key={m}
-                onClick={() => setModel(m)}
+                onClick={() => { setSelectedComboId(null); setModel(m); }}
                 className={cx("shrink-0 rounded-xl px-5 py-2.5 text-center transition sm:px-8", on ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
               >
                 <span className="flex items-center justify-center gap-1.5 font-display text-[15px] font-bold">
@@ -499,12 +623,12 @@ function NewChallenge() {
       {/* Account sizes */}
       <div className="mb-6 flex flex-wrap justify-center gap-3">
         {sizes.map((p) => {
-          const on = p.size === plan?.size;
+          const on = !selectedCombo && p.size === plan?.size;
           const offer = bogoFor(data.offers, p.model, p.size)[0];
           return (
             <button
               key={p.id}
-              onClick={() => setSize(p.size)}
+              onClick={() => { setSelectedComboId(null); setSize(p.size); }}
               className={cx("relative min-w-[7.5rem] rounded-2xl border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
             >
               {isPopularSize(p.size) && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Most popular</span>}
@@ -540,17 +664,19 @@ function NewChallenge() {
             </div>
           </section>
 
-          <section>
-            <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground">OPTIONAL ADDONS</p>
-            <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#121726] px-4 py-4">
-              <input type="checkbox" checked={weekend} onChange={(e) => setWeekend(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
-              <span className="flex-1 text-sm">
-                <span className="font-semibold">Weekend Holding</span>{" "}
-                <span className="text-muted-foreground">Hold positions over the weekend</span>
-              </span>
-              <span className="text-sm font-semibold text-muted-foreground">+20%</span>
-            </label>
-          </section>
+          {!selectedCombo && (
+            <section>
+              <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground">OPTIONAL ADDONS</p>
+              <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#121726] px-4 py-4">
+                <input type="checkbox" checked={weekend} onChange={(e) => setWeekend(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+                <span className="flex-1 text-sm">
+                  <span className="font-semibold">Weekend Holding</span>{" "}
+                  <span className="text-muted-foreground">Hold positions over the weekend</span>
+                </span>
+                <span className="text-sm font-semibold text-muted-foreground">+20%</span>
+              </label>
+            </section>
+          )}
 
           {!!data.offers.length && (
             <section className="space-y-2">
@@ -569,11 +695,22 @@ function NewChallenge() {
 
         {capitalCard(configTotal, (
           <>
-            {row("Challenge", activeModel)}
-            {row("Platform", "MetaTrader 5")}
-            {weekend && row("Weekend holding", "+20%")}
-            {activationRow}
-            {coupon && row(<span className="text-profit">Promo {coupon.code}</span>, <span className="text-profit">-{coupon.discountPercent}%</span>, "border-profit/30 bg-profit/[0.07]")}
+            {selectedCombo ? (
+              <>
+                {row("Offer", selectedCombo.name)}
+                {selectedComboItems.map((item, idx) => row(`Account ${idx + 1}`, `${sizeLabel(item.size)} · ${item.model}`))}
+                {row("Platform", "MetaTrader 5")}
+                {row(<span className="text-profit">Combo Total</span>, <span className="text-profit">{money(comboPrice)} (Fixed)</span>, "border-profit/30 bg-profit/[0.07]")}
+              </>
+            ) : (
+              <>
+                {row("Challenge", activeModel)}
+                {row("Platform", "MetaTrader 5")}
+                {weekend && row("Weekend holding", "+20%")}
+                {activationRow}
+                {coupon && row(<span className="text-profit">Promo {coupon.code}</span>, <span className="text-profit">-{coupon.discountPercent}%</span>, "border-profit/30 bg-profit/[0.07]")}
+              </>
+            )}
             <label className="flex cursor-pointer items-center gap-3 px-1 pt-1 text-xs text-muted-foreground">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
               <span>
@@ -584,10 +721,10 @@ function NewChallenge() {
             <Button
               variant="primary"
               className="w-full rounded-xl py-3.5 text-base"
-              disabled={!agree || !plan}
+              disabled={!agree || (!selectedCombo && !plan)}
               onClick={() => { setErr(""); goToPayment(); }}
             >
-              Place Challenge — {money(configTotal)}<ArrowRight className="h-4 w-4" />
+              {selectedCombo ? `Place Combo Order — ${money(configTotal)}` : `Place Challenge — ${money(configTotal)}`}<ArrowRight className="h-4 w-4" />
             </Button>
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground"><Bitcoin className="h-3.5 w-3.5" />Secure checkout · Pay with crypto or card on next step</p>
           </>

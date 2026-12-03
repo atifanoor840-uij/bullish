@@ -104,7 +104,7 @@ export type AccountInfo = {
 export function describeAccount(a: TradingAccount, ordersById: Record<string, Order> = {}): AccountInfo {
   const order = ordersById[a.orderId];
   const planName = order?.planName || "";
-  const model = modelOf(planName);
+  const model = order?.planId ? modelOf(order.planId) : modelOf(planName.split(" · ")[0] || planName);
   const rule = RULES[model] ?? RULES["Two Step"]!;
   const size = num(a["size"]) || sizeFrom(planName, order?.planId) || Math.max(0, num(a.balance) - num(a.totalPl));
   const phase = a.phase || (a.status === "Funded" ? "Funded (Live)" : "Phase 1 (Evaluation)");

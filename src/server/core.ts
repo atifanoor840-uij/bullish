@@ -110,11 +110,25 @@ export async function orderPlan(order: Pick<DBOrder, "planId">) {
 }
 
 export async function withPlanNames<T extends DBOrder>(orders: T[]) {
+  const comboIds = [...new Set(orders.map((o) => comboOfferId(o)).filter(Boolean) as string[])];
+  const comboMap = new Map<string, DBOffer>();
+  if (comboIds.length) {
+    const rows = await db.select<DBOffer>("offers", { id: inList(comboIds) }).catch(() => [] as DBOffer[]);
+    rows.forEach((r) => comboMap.set(r.id, r));
+  }
   return Promise.all(
     orders.map(async (o) => {
       const { planName } = await orderPlan(o);
       const acc = activationAccountId(o.id);
-      return { ...o, planName: acc ? `${planName} · Activation fee (account #${acc})` : planName };
+      if (acc) return { ...o, planName: `${planName} · Activation fee (account #${acc})` };
+      const cid = comboOfferId(o);
+      if (cid) {
+        const offer = comboMap.get(cid);
+        const items = offer ? comboItems(offer) : [];
+        const label = items.length ? items.map((i) => sizeLabel(i.size)).join(" + ") : (offer?.name || "Bundle");
+        return { ...o, planName: `${planName} · Combo (${label})` };
+      }
+      return { ...o, planName };
     }),
   );
 }
@@ -408,8 +422,23 @@ export async function activateOrder(order: DBOrder, opts: { status: string; gate
   let account = accounts.find((a) => a.phase === firstPhase) ?? null;
   if (!account) {
     account = await createStageAccount(current, firstPhase);
-    await notify(order.userId, account.deliveryStatus === "delivered" ? "Account delivered" : "Payment received", await credentialsMessage(account), "success", "email");
-    await grantBogo(current, planName);
+    const comboId = comboOfferId(current);
+    const comboOffer = comboId ? await db.one<DBOffer>("offers", { id: eq(comboId) }) : null;
+    if (comboOffer && comboOffer.type === "combo") {
+      const allAccounts = await grantComboAccounts(current, comboOffer, account);
+      const allDelivered = allAccounts.every((a) => a.deliveryStatus === "delivered");
+      const msg = await Promise.all(allAccounts.map((a) => credentialsMessage(a)));
+      await notify(
+        order.userId,
+        allDelivered ? "Combo accounts delivered" : "Combo payment received",
+        msg.join("\n\n"),
+        "success",
+        "email",
+      );
+    } else {
+      await notify(order.userId, account.deliveryStatus === "delivered" ? "Account delivered" : "Payment received", await credentialsMessage(account), "success", "email");
+      await grantBogo(current, planName);
+    }
     await recordCollaboratorSale(current);
     await settleReferrals(current);
   }
@@ -478,6 +507,35 @@ async function settleReferrals(order: DBOrder) {
 
 /* ====================================================================== offers */
 
+export const COMBO_COUPON_PREFIX = "COMBO:";
+export const comboTag = (offerId: string) => `${COMBO_COUPON_PREFIX}${offerId}`;
+export const comboOfferId = (order: Pick<DBOrder, "couponUsed">) =>
+  order.couponUsed?.startsWith(COMBO_COUPON_PREFIX) ? order.couponUsed.slice(COMBO_COUPON_PREFIX.length) : null;
+
+export function comboItems(o: Pick<DBOffer, "accountSizes" | "models">): { model: Model; size: number }[] {
+  const sizes = (Array.isArray(o.accountSizes) ? o.accountSizes : []).map(Number).filter((s) => Number.isFinite(s) && s > 0);
+  const models = Array.isArray(o.models) ? o.models.map(String) : [];
+  return sizes.map((size, i) => {
+    const raw = models[i] || models[0] || "Two Step";
+    const model: Model = raw in RULES ? (raw as Model) : modelOf(raw);
+    return { model, size };
+  });
+}
+
+export const comboPriceOf = (o: Pick<DBOffer, "type" | "buyQuantity">) =>
+  o.type === "combo" ? Number(o.buyQuantity || 0) : 0;
+
+export const planIdFor = (model: Model, size: number) =>
+  `pp-${model.toLowerCase().replace(/\s+/g, "-")}-${size / 1000}k`;
+
+/** Ensures `challenge_plans` has a row for `(model, size)` so an order's FK is satisfied. */
+export async function ensureComboPlan(model: Model, size: number, fallbackPrice = 0): Promise<string> {
+  const id = planIdFor(model, size);
+  const existing = await db.one<DBPricingPlan>("pricing_plans", { id: eq(id) }).catch(() => null);
+  await ensureLegacyPlan(existing ?? { id, model, size, price: fallbackPrice, status: "active" });
+  return id;
+}
+
 export function offerLive(o: DBOffer, now = Date.now()) {
   if (o.status !== "active") return false;
   if (o.startsAt && new Date(o.startsAt).getTime() > now) return false;
@@ -500,13 +558,44 @@ export function decorateOffer(o: DBOffer) {
   return {
     ...o,
     accountSizes: o.accountSizes ?? [], models: o.models ?? [], userIds: o.userIds ?? [], accountIds: o.accountIds ?? [],
+    comboPrice: o.type === "combo" ? Number(o.buyQuantity || 0) : 0,
     isExpired: !!o.expiresAt && new Date(o.expiresAt).getTime() < now,
     isScheduled: !!o.startsAt && new Date(o.startsAt).getTime() > now,
   };
 }
 
+async function grantComboAccounts(order: DBOrder, offer: DBOffer, primaryAccount: DBAccount): Promise<DBAccount[]> {
+  const items = comboItems(offer);
+  const created: DBAccount[] = [primaryAccount];
+  const now = new Date().toISOString();
+  await db.insert("offer_redemptions", {
+    id: `red-${rand(9)}`, offerId: offer.id, userId: order.userId, type: "combo", sourceAccountId: null,
+    newAccountId: primaryAccount.id, orderId: order.id, status: "granted", createdAt: now,
+  }).catch(() => {});
+
+  const platform = orderPlatform(order);
+  for (const item of items.slice(1)) {
+    const planId = await ensureComboPlan(item.model, item.size, 0);
+    const phase = stagesFor(item.model)[0] ?? PHASE.P1;
+    const [child] = await db.insert<DBOrder>("orders", {
+      id: `ord-combo-${rand(6)}`, userId: order.userId, planId, couponUsed: "", amountPaid: 0,
+      paymentMethod: "offer_combo", status: orderStatusForPhase(phase), gatewayRef: `offer:${offer.id}:from:${order.id}`,
+      createdAt: now, updatedAt: now,
+    });
+    if (!child) continue;
+    const acc = await createStageAccount(child, phase, platform);
+    created.push(acc);
+    await db.insert("offer_redemptions", {
+      id: `red-${rand(9)}`, offerId: offer.id, userId: order.userId, type: "combo", sourceAccountId: primaryAccount.id,
+      newAccountId: acc.id, orderId: child.id, status: "granted", createdAt: now,
+    }).catch(() => {});
+  }
+  await db.update("offers", { id: eq(offer.id) }, { redeemedCount: (offer.redeemedCount || 0) + 1 });
+  return created;
+}
+
 async function grantBogo(order: DBOrder, planName: string) {
-  if (order.paymentMethod === "offer_bogo" || order.paymentMethod === "free_retry") return;
+  if (order.paymentMethod === "offer_bogo" || order.paymentMethod === "free_retry" || order.paymentMethod === "offer_combo" || comboOfferId(order)) return;
   const { model, size } = await orderPlan(order);
   const offers = (await db.select<DBOffer>("offers", { type: eq("bogo"), status: eq("active") })).filter(
     (o) => offerLive(o) && offerCovers(o, { userId: order.userId, size, model }),

@@ -5,6 +5,7 @@ import { Comparison } from "@/components/site/comparison";
 import { Markets } from "@/components/site/markets";
 import { FaqSection, FinalCta, Footer } from "@/components/site/bottom";
 
+import { ComboOfferPopup } from "@/components/site/combo-offer-popup";
 import { faqs } from "@/lib/site-data";
 
 export const Route = createFileRoute("/")({
@@ -71,6 +72,7 @@ function Index() {
         <FinalCta />
       </main>
       <Footer />
+      <ComboOfferPopup />
     </div>
   );
 }

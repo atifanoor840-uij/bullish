@@ -254,10 +254,17 @@ export async function sendFollowUps(ctx: Ctx) {
   const users = (await computeSegments())[segment].filter((r) => ids.has(r.userId));
   if (!users.length) throw new HttpError(400, "Select at least one recipient from this audience.");
   // perOrder: a separate email for each of the user's orders, each showing only that order.
+  // orderIds (optional): only the orders the admin ticked are included / emailed.
   const perOrder = b.perOrder === true;
-  const recipients = perOrder
-    ? users.flatMap((r) => (r.orders?.length ? r.orders.map((o) => ({ ...r, orderId: o.orderId, plan: o.plan, amount: o.amount, orderDate: o.orderDate, orders: [o] })) : [r]))
-    : users;
+  const pickedOrders = Array.isArray(b.orderIds) ? new Set((b.orderIds as unknown[]).map((x) => str(x))) : null;
+  const withOnly = (r: Recipient, orders: OrderRef[]): Recipient => ({ ...r, orderId: orders[0]!.orderId, plan: orders[0]!.plan, amount: orders[0]!.amount, orderDate: orders[0]!.orderDate, orders });
+  const recipients = users.flatMap((r): Recipient[] => {
+    if (!r.orders?.length) return [r];
+    const orders = r.orders.filter((o) => !pickedOrders || pickedOrders.has(o.orderId));
+    if (!orders.length) return [];
+    return perOrder ? orders.map((o) => withOnly(r, [o])) : [withOnly(r, orders)];
+  });
+  if (!recipients.length) throw new HttpError(400, "Select at least one order to email.");
   if (recipients.length > 200) throw new HttpError(400, "Send at most 200 emails per batch.");
 
   const failed: string[] = [];

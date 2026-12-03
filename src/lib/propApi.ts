@@ -18,9 +18,9 @@ export type User = {
 export type PricingPlan = { id: string; model: "One Step" | "Two Step" | "Instant" | "Flex"; size: number; price: number; realPrice?: number; status: string };
 export type Coupon = { code: string; discountPercent: number; status: string; expiresAt?: string; isExpired?: boolean };
 export type Offer = {
-  id: string; name: string; type: "bogo" | "free_retry"; description?: string; status: "active" | "paused";
+  id: string; name: string; type: "bogo" | "free_retry" | "combo"; description?: string; status: "active" | "paused";
   startsAt?: string; expiresAt?: string; accountSizes: number[]; models: string[]; userIds: string[]; accountIds: string[];
-  buyQuantity: number; freeQuantity: number; retryLimit: number; maxRedemptions: number; redeemedCount: number;
+  buyQuantity: number; freeQuantity: number; retryLimit: number; maxRedemptions: number; redeemedCount: number; comboPrice?: number;
   isExpired?: boolean; isScheduled?: boolean;
 };
 export type Order = {
@@ -155,7 +155,7 @@ export const propApi = {
 
   orders: {
     list: () => get<{ success: true; orders: Order[] }>("/api/orders"),
-    create: (b: { planId: string; paymentMethod: string; couponUsed?: string; useReferralBalance?: boolean; weekendHoldingAddon?: boolean; expectedAmount?: number }) =>
+    create: (b: { planId: string; paymentMethod: string; couponUsed?: string; offerId?: string; useReferralBalance?: boolean; weekendHoldingAddon?: boolean; expectedAmount?: number }) =>
       post<{ success: true; order: Order }>("/api/orders", b),
     pay: (orderId: string, platform: "MT4" | "MT5" | "cTrader" = "MT5", locale = "en") =>
       post<{ success: true; provider: string; checkoutUrl: string; gatewayRef: string }>("/api/orders/pay", { orderId, platform, locale }),
@@ -248,7 +248,7 @@ export const propApi = {
     // Cache-buster so an edge/proxy can never return a stale audience list.
     followUps: () => get<FollowUpData>(`/api/follow-ups?t=${Date.now()}`),
     previewFollowUp: (b: FollowUpDraft & { withOrder?: boolean; couponPercent?: number }) => post<{ subject: string; html: string }>("/api/follow-ups/preview", b),
-    sendFollowUps: (b: FollowUpDraft & { segment: FollowUpSegmentId; userIds: string[]; perOrder?: boolean }) =>
+    sendFollowUps: (b: FollowUpDraft & { segment: FollowUpSegmentId; userIds: string[]; perOrder?: boolean; orderIds?: string[] }) =>
       post<{ sentCount: number; failedCount: number; failed: string[] }>("/api/follow-ups/send", b),
     pixelEvents: () => get("/api/pixel-events"),
   },

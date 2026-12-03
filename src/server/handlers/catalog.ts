@@ -1,6 +1,6 @@
 import { db, eq } from "../db";
 import {
-  PHASE, audit, createStageAccount, decorateOffer, notify, offerCovers, offerLive, orderPlan, stagesFor,
+  PHASE, audit, comboItems, comboPriceOf, createStageAccount, decorateOffer, notify, offerCovers, offerLive, orderPlan, sizeLabel, stagesFor,
 } from "../core";
 import { HttpError, body, isAdmin, numv, query, rand, requireAdmin, requireUser, str, type Ctx } from "../http";
 import type { DBAccount, DBChallengePlan, DBCoupon, DBOffer, DBOfferRedemption, DBOrder, DBPricingPlan } from "../types";
@@ -112,7 +112,49 @@ export async function deleteCoupon(ctx: Ctx) {
 
 /* ---------------- offers ---------------- */
 
+const DEFAULT_COMBO_ID = "offer-combo-5k-3k";
+let defaultComboChecked = false;
+
+/**
+ * Seeds the $5K + $3K ($10) starter combo offer once if it has never been created or deleted,
+ * so the Buy page and Admin CRM have it immediately without requiring a manual SQL run.
+ */
+async function ensureDefaultComboOffer() {
+  if (defaultComboChecked) return;
+  try {
+    const existing = await db.one<DBOffer>("offers", { id: eq(DEFAULT_COMBO_ID) }, { select: "id" });
+    if (existing) { defaultComboChecked = true; return; }
+    const deleted = await db.one<{ id: string }>("audit_logs", { targetId: eq(DEFAULT_COMBO_ID), action: eq("offer_delete") }, { select: "id" }).catch(() => null);
+    if (deleted) { defaultComboChecked = true; return; }
+    const now = new Date().toISOString();
+    await db.insert<DBOffer>("offers", {
+      id: DEFAULT_COMBO_ID,
+      name: "$5K + $3K Combo Offer",
+      type: "combo",
+      description: "$5K + $3K Two Step evaluation accounts in one bundle for $10.",
+      status: "active",
+      startsAt: null,
+      expiresAt: null,
+      accountSizes: [5000, 3000],
+      models: ["Two Step", "Two Step"],
+      userIds: [],
+      accountIds: [],
+      buyQuantity: 10,
+      freeQuantity: 0,
+      retryLimit: 0,
+      maxRedemptions: 0,
+      redeemedCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    defaultComboChecked = true;
+  } catch {
+    /* ignore — DB not configured or concurrent insert */
+  }
+}
+
 export async function listOffers() {
+  await ensureDefaultComboOffer();
   const offers = await db.select<DBOffer>("offers", {}, { order: "createdAt.desc" });
   return { offers: offers.map(decorateOffer) };
 }
@@ -121,16 +163,24 @@ export async function saveOffer(ctx: Ctx) {
   const admin = await requireAdmin(ctx);
   const b = await body(ctx);
   const name = str(b.name), type = str(b.type) as DBOffer["type"];
-  if (!name || !["bogo", "free_retry"].includes(type)) throw new HttpError(400, "name and type (bogo | free_retry) are required.");
+  if (!name || !["bogo", "free_retry", "combo"].includes(type)) throw new HttpError(400, "name and type (bogo | free_retry | combo) are required.");
   const arr = (v: unknown) => (Array.isArray(v) ? v : []);
+  const accountSizes = arr(b.accountSizes).map(Number).filter((s) => Number.isFinite(s) && s > 0);
+  const models = arr(b.models).map(String).filter(Boolean);
+  const comboPrice = numv(b.comboPrice ?? b.buyQuantity, 0);
+  if (type === "combo" && (!accountSizes.length || comboPrice <= 0)) {
+    throw new HttpError(400, "Combo offers require at least one account size and a comboPrice greater than 0.");
+  }
   const now = new Date().toISOString();
   const row: Partial<DBOffer> = {
     name, type, description: str(b.description), status: str(b.status) === "paused" ? "paused" : "active",
     startsAt: str(b.startsAt) || null, expiresAt: str(b.expiresAt) || null,
-    accountSizes: arr(b.accountSizes).map(Number), models: arr(b.models).map(String), userIds: arr(b.userIds).map(String),
-    accountIds: arr(b.accountIds).map(String), buyQuantity: Math.max(1, numv(b.buyQuantity, 1)),
+    accountSizes, models, userIds: arr(b.userIds).map(String),
+    accountIds: arr(b.accountIds).map(String),
+    buyQuantity: type === "combo" ? comboPrice : Math.max(1, numv(b.buyQuantity, 1)),
     freeQuantity: type === "bogo" ? Math.max(1, numv(b.freeQuantity, 1)) : 0,
-    retryLimit: type === "free_retry" ? Math.max(1, numv(b.retryLimit, 1)) : 0, maxRedemptions: Math.max(0, numv(b.maxRedemptions)), updatedAt: now,
+    retryLimit: type === "free_retry" ? Math.max(1, numv(b.retryLimit, 1)) : 0,
+    maxRedemptions: Math.max(0, numv(b.maxRedemptions)), updatedAt: now,
   };
   const id = str(b.id);
   const [offer] = id
@@ -152,16 +202,27 @@ export async function setOfferStatus(ctx: Ctx) {
 }
 
 export async function deleteOffer(ctx: Ctx) {
-  await requireAdmin(ctx);
-  await db.remove("offers", { id: eq(query(ctx, "id")) });
+  const admin = await requireAdmin(ctx);
+  const id = query(ctx, "id");
+  await db.remove("offers", { id: eq(id) });
+  await audit(admin, "offer_delete", id, "offer", `Deleted ${id}`);
   return {};
 }
 
-const summary = (o: DBOffer) =>
-  o.type === "bogo" ? `Buy ${o.buyQuantity || 1}, get ${o.freeQuantity || 1} free` : `${o.retryLimit || 1} free retr${(o.retryLimit || 1) > 1 ? "ies" : "y"} if an account fails`;
+const summary = (o: DBOffer) => {
+  if (o.type === "combo") {
+    const items = comboItems(o).map((x) => `${sizeLabel(x.size)} ${x.model}`).join(" + ");
+    const p = comboPriceOf(o);
+    return items ? `${items} · $${p % 1 ? p.toFixed(2) : p}` : `Combo bundle · $${p}`;
+  }
+  return o.type === "bogo"
+    ? `Buy ${o.buyQuantity || 1}, get ${o.freeQuantity || 1} free`
+    : `${o.retryLimit || 1} free retr${(o.retryLimit || 1) > 1 ? "ies" : "y"} if an account fails`;
+};
 
 /** Offer badges per account + live offers the trader is in scope for. */
 export async function accountOffers(ctx: Ctx) {
+  await ensureDefaultComboOffer();
   const user = await requireUser(ctx);
   const [offers, accounts, orders, redemptions] = await Promise.all([
     db.select<DBOffer>("offers", { status: eq("active") }),
@@ -183,7 +244,10 @@ export async function accountOffers(ctx: Ctx) {
     };
     for (const r of redemptions.filter((r) => r.newAccountId === acc.id)) {
       const o = offers.find((x) => x.id === r.offerId);
-      if (o) push(o, "granted", o.type === "bogo" ? "Free (BOGO)" : "Free retry", `Granted by ${o.name}`);
+      if (o) {
+        const label = o.type === "bogo" ? "Free (BOGO)" : o.type === "combo" ? "Combo" : "Free retry";
+        push(o, "granted", label, `Granted by ${o.name}`);
+      }
     }
     for (const o of live) {
       if (!offerCovers(o, { userId: user.id, accountId: acc.id, size: plan.size, model: plan.model })) continue;
@@ -195,7 +259,8 @@ export async function accountOffers(ctx: Ctx) {
     tags,
     offers: visible.map((o) => ({
       id: o.id, name: o.name, type: o.type, description: o.description, summary: summary(o), startsAt: o.startsAt, expiresAt: o.expiresAt,
-      accountSizes: o.accountSizes ?? [], models: o.models ?? [], targeted: !!(o.userIds?.length || o.accountIds?.length), accounts: scoped[o.id] ?? [],
+      accountSizes: o.accountSizes ?? [], models: o.models ?? [], comboPrice: comboPriceOf(o),
+      targeted: !!(o.userIds?.length || o.accountIds?.length), accounts: scoped[o.id] ?? [],
     })),
   };
 }
