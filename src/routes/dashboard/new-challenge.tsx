@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef as useReactRef, useState, type ReactNode } from "react";
-import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, ArrowLeft, Lock, Bitcoin, CreditCard, Layers } from "lucide-react";
+import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, ArrowLeft, Lock, Bitcoin, CreditCard } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Field, Loading, Note, PageHeader, cx, inputCls, useApi } from "@/components/portal/ui";
 import { PayOrder } from "@/components/portal/Checkout";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
@@ -168,6 +168,7 @@ function NewChallenge() {
   const [err, setErr] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
   const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
+  const didInitSelection = useReactRef(false);
   // The payment step is a real history entry (?step=payment) so the browser back button returns to step 1.
   const router = useRouter();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
@@ -201,23 +202,33 @@ function NewChallenge() {
   const activeModel = models.includes(model) ? model : (models[0] ?? model);
   const sizes = useMemo(() => (data?.plans ?? []).filter((p) => p.model === activeModel).sort((a, b) => a.size - b.size), [data, activeModel]);
 
-  // Deep link from the landing pricing: /dashboard/new-challenge?plan=<planId>&coupon=<couponCode> or ?combo=<offerId>
+  // Deep link (?plan=<planId>&coupon=<couponCode> or ?combo=<offerId>); otherwise auto-select active combo on arrival/signup.
   useEffect(() => {
     trackPixel("PageView");
+    if (!data) return;
     const params = new URLSearchParams(window.location.search);
-    const id = params.get("plan");
-    const p = data?.plans.find((x) => x.id === id);
-    if (p) { setModel(p.model); setSize(p.size); }
 
-    const comboParam = params.get("combo")?.trim();
-    if (comboParam && data?.offers) {
+    if (!didInitSelection.current) {
+      didInitSelection.current = true;
+      const id = params.get("plan");
+      const p = data.plans.find((x) => x.id === id);
       const combos = comboFor(data.offers);
-      const match = combos.find((o) => o.id === comboParam) ?? (comboParam === "1" || comboParam === "true" ? combos[0] : undefined);
-      if (match) setSelectedComboId(match.id);
+      const comboParam = params.get("combo")?.trim();
+
+      if (comboParam && combos.length) {
+        const match = combos.find((o) => o.id === comboParam) ?? (comboParam === "1" || comboParam === "true" ? combos[0] : undefined);
+        if (match) setSelectedComboId(match.id);
+      } else if (p) {
+        setModel(p.model);
+        setSize(p.size);
+        setSelectedComboId(null);
+      } else if (combos.length > 0) {
+        setSelectedComboId(combos[0]!.id);
+      }
     }
 
     // Auto-apply coupon from URL or find best active promo coupon
-    if (data?.coupons && !code) {
+    if (data.coupons && !code) {
       const urlCoupon = params.get("coupon")?.trim().toUpperCase();
       const validUrlCoupon = urlCoupon
         ? data.coupons.find((c) => c.code === urlCoupon && c.status === "active" && !c.isExpired)
@@ -514,89 +525,29 @@ function NewChallenge() {
     );
   }
 
+  const minComboPrice = comboOffers.length ? Math.min(...comboOffers.map((o) => comboPriceOf(o))) : 0;
+
   return (
     <>
       {header}
 
-      {/* Combo Offers */}
-      {comboOffers.length > 0 && (
-        <div className="mb-8 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-gold uppercase">
-              <Layers className="h-3.5 w-3.5" />Combo Offers
-            </p>
-            {selectedCombo && (
-              <button
-                type="button"
-                onClick={() => setSelectedComboId(null)}
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                Switch to single account
-              </button>
-            )}
-          </div>
-          <div className={cx("grid gap-4", comboOffers.length > 1 && "md:grid-cols-2")}>
-            {comboOffers.map((o) => {
-              const on = selectedCombo?.id === o.id;
-              const items = comboItems(o);
-              const cPrice = comboPriceOf(o);
-              return (
-                <div
-                  key={o.id}
-                  className={cx(
-                    "relative flex flex-col justify-between gap-4 rounded-2xl border p-5 transition sm:flex-row sm:items-center",
-                    on
-                      ? "border-gold bg-gradient-to-r from-gold/15 via-primary/10 to-transparent shadow-[0_0_35px_-12px_rgba(234,179,8,0.45)]"
-                      : "border-primary/30 bg-[#121726] hover:border-primary/60",
-                  )}
-                >
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-gold uppercase">
-                        <Sparkles className="h-3 w-3" />Combo Offer
-                      </span>
-                      {o.expiresAt && new Date(o.expiresAt).getTime() > Date.now() && <Countdown expiresAt={o.expiresAt} compact />}
-                    </div>
-                    <h2 className="font-display text-lg font-bold">{o.name}</h2>
-                    {o.description && <p className="text-xs text-muted-foreground">{o.description}</p>}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {items.map((item, idx) => (
-                        <span key={idx} className="inline-flex items-center gap-1.5">
-                          {idx > 0 && <span className="text-xs font-bold text-gold">+</span>}
-                          <span className="rounded-lg border border-white/10 bg-background/60 px-2.5 py-1 text-xs font-semibold">
-                            {sizeLabel(item.size)} {item.model}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
-                    <div className="text-left sm:text-right">
-                      <p className="font-display text-3xl font-extrabold text-foreground">{price(cPrice)}</p>
-                      <p className="text-[11px] text-muted-foreground">Fixed total</p>
-                    </div>
-                    <Button
-                      variant={on ? "primary" : "ghost"}
-                      size="sm"
-                      onClick={() => {
-                        setSelectedComboId(on ? null : o.id);
-                        setErr("");
-                        if (!on) document.getElementById("challenge-summary")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                      }}
-                    >
-                      {on ? <><Check className="h-3.5 w-3.5" />Selected</> : `Select Combo — ${price(cPrice)}`}
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Evaluation model tabs */}
+      {/* Evaluation model tabs (includes Combo when active) */}
       <div className="mb-6 flex justify-center">
         <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/[0.06] bg-[#121726] p-1.5">
+          {comboOffers.length > 0 && (
+            <button
+              onClick={() => { setSelectedComboId(comboOffers[0]!.id); setErr(""); }}
+              className={cx("shrink-0 rounded-xl px-5 py-2.5 text-center transition sm:px-8", selectedCombo ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
+            >
+              <span className="flex items-center justify-center gap-1.5 font-display text-[15px] font-bold">
+                Combo
+                <span className="rounded bg-amber-400 px-1 py-px text-[8px] font-extrabold text-black">OFFER</span>
+              </span>
+              <span className={cx("block text-xs", selectedCombo ? "text-[#1d5fff]/80" : "text-muted-foreground")}>
+                Start for {price(minComboPrice)}
+              </span>
+            </button>
+          )}
           {models.map((m) => {
             const meta = MODEL_META[m];
             const on = !selectedCombo && m === activeModel;
@@ -604,7 +555,7 @@ function NewChallenge() {
             return (
               <button
                 key={m}
-                onClick={() => { setSelectedComboId(null); setModel(m); }}
+                onClick={() => { setSelectedComboId(null); setModel(m); setErr(""); }}
                 className={cx("shrink-0 rounded-xl px-5 py-2.5 text-center transition sm:px-8", on ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
               >
                 <span className="flex items-center justify-center gap-1.5 font-display text-[15px] font-bold">
@@ -620,23 +571,44 @@ function NewChallenge() {
         </div>
       </div>
 
-      {/* Account sizes */}
+      {/* Account cards: combo bundles when Combo tab is active, otherwise single sizes */}
       <div className="mb-6 flex flex-wrap justify-center gap-3">
-        {sizes.map((p) => {
-          const on = !selectedCombo && p.size === plan?.size;
-          const offer = bogoFor(data.offers, p.model, p.size)[0];
-          return (
-            <button
-              key={p.id}
-              onClick={() => { setSelectedComboId(null); setSize(p.size); }}
-              className={cx("relative min-w-[7.5rem] rounded-2xl border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
-            >
-              {isPopularSize(p.size) && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Most popular</span>}
-              {offer && <span className="absolute -top-2 right-2 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">{bogoBadge(offer)}</span>}
-              {money(p.size, 0)}
-            </button>
-          );
-        })}
+        {selectedCombo ? (
+          comboOffers.map((o) => {
+            const on = selectedCombo.id === o.id;
+            const items = comboItems(o);
+            const cPrice = comboPriceOf(o);
+            const modelsText = [...new Set(items.map((x) => x.model))].join(" + ");
+            return (
+              <button
+                key={o.id}
+                onClick={() => { setSelectedComboId(o.id); setErr(""); }}
+                className={cx("relative min-w-[9.5rem] rounded-2xl border px-6 py-4 text-center font-display transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
+              >
+                <span className="absolute -top-2 left-3 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Combo</span>
+                <span className="absolute -top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold text-primary-foreground">{price(cPrice)}</span>
+                <span className="block text-lg font-bold">{items.map((x) => sizeLabel(x.size)).join(" + ")}</span>
+                <span className={cx("mt-0.5 block text-[11px] font-medium", on ? "text-[#1d5fff]/80" : "text-muted-foreground")}>{modelsText}</span>
+              </button>
+            );
+          })
+        ) : (
+          sizes.map((p) => {
+            const on = p.size === plan?.size;
+            const offer = bogoFor(data.offers, p.model, p.size)[0];
+            return (
+              <button
+                key={p.id}
+                onClick={() => { setSelectedComboId(null); setSize(p.size); }}
+                className={cx("relative min-w-[7.5rem] rounded-2xl border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
+              >
+                {isPopularSize(p.size) && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Most popular</span>}
+                {offer && <span className="absolute -top-2 right-2 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">{bogoBadge(offer)}</span>}
+                {money(p.size, 0)}
+              </button>
+            );
+          })
+        )}
       </div>
 
       {(promo || promoOffer) && (
