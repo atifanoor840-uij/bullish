@@ -5,6 +5,7 @@ import type { DBAccount, DBOrder } from "@/server/types";
 const rows = new Map<string, Record<string, unknown>>();
 const updates: { table: string; filter: Record<string, unknown>; patch: Record<string, unknown> }[] = [];
 const notifications: string[] = [];
+const audits: string[] = [];
 
 vi.mock("@/server/db", () => ({
   eq: (v: unknown) => `eq.${v}`,
@@ -29,7 +30,7 @@ vi.mock("@/server/db", () => ({
 vi.mock("@/server/core", async (orig) => ({
   ...(await orig<typeof import("@/server/core")>()),
   notify: async (_u: string, title: string) => void notifications.push(title),
-  audit: async () => {},
+  audit: async (_a: unknown, action: string) => void audits.push(action),
 }));
 
 vi.mock("@/server/http", async (orig) => ({
@@ -123,6 +124,47 @@ describe("auto-fail on hard rule breach", () => {
     const res = await decorateAndEnforce(account({ ...funded, status: "Passed", statisticsPayload: shortHold }), order);
     expect(res.status).toBe("Passed");
     expect(updates).toEqual([]);
+  });
+});
+
+describe("auto-pass on profit target", () => {
+  beforeEach(() => {
+    audits.length = 0;
+    rows.clear();
+    updates.length = 0;
+    notifications.length = 0;
+  });
+  const flexOrder: DBOrder = { ...order, id: "ord-1", planId: "pp-flex-25k", status: "Active" };
+  const flex = (over: Partial<DBAccount> = {}) => account({ balance: 26737.16, equity: 26737.16, profitTarget: 1000, ...over });
+
+  it("passes a Flex Phase 1 account that hit its target and emails the activation fee", async () => {
+    const res = await decorateAndEnforce(flex(), flexOrder);
+    expect(res.status).toBe("Passed");
+    expect(rows.get("acc-1")?.["status"]).toBe("Passed");
+    expect(audits).toEqual(["account_auto_pass"]);
+  });
+
+  it("waits while a position is still open", async () => {
+    const res = await decorateAndEnforce(flex({ equity: 26500 }), flexOrder);
+    expect(res.status).toBe("Active");
+    expect(notifications).toEqual([]);
+  });
+
+  it("waits for the minimum Winning Days on plans that require them", async () => {
+    const res = await decorateAndEnforce(account({ balance: 107000, equity: 107000 }), { ...order, status: "Active" });
+    expect(res.status).toBe("Active");
+    expect(updates).toEqual([]);
+  });
+
+  it("passes only once when two requests race", async () => {
+    const a = flex();
+    await Promise.all([decorateAndEnforce(a, flexOrder), decorateAndEnforce(a, flexOrder)]);
+    expect(audits).toEqual(["account_auto_pass"]);
+  });
+
+  it("never auto-passes a funded account", async () => {
+    const res = await decorateAndEnforce(flex({ ...funded, status: "Funded" }), flexOrder);
+    expect(res.status).toBe("Funded");
   });
 });
 

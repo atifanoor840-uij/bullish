@@ -499,7 +499,9 @@ function Objectives({ info, profitableDays, onRefresh, refreshing }: { info: Acc
       hint: "Calendar day (00:00-23:59 UTC) where profit reaches at least 0.5% of starting balance on an equity basis.",
       value: info.minDays > 0 ? `${info.minDays} Winning Days` : "No minimum",
       body: <DayPills done={Math.min(profitableDays, Math.max(1, info.minDays))} total={Math.max(1, info.minDays)} />,
-      foot: <>Achieved: {profitableDays} of {info.minDays} {info.minDays === 1 ? "day" : "days"}</>,
+      foot: info.minDays > 0
+        ? <>Achieved: {profitableDays} of {info.minDays} {info.minDays === 1 ? "day" : "days"}</>
+        : <>Winning days so far: {profitableDays}</>,
     },
     {
       label: "Daily drawdown limit",

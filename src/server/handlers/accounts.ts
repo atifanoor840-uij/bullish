@@ -26,7 +26,7 @@ export async function decorateAndEnforce(acc: DBAccount, order?: DBOrder | null)
   if (acc.status !== "Active" && acc.status !== "Funded") return decorated;
   const waived = ((acc.statisticsPayload as Record<string, unknown> | null)?.["_waivedBreaches"] as string[] | undefined) ?? [];
   const breached = decorated.ruleChecks.filter((c) => c.status === "failed" && !waived.includes(c.id));
-  if (!breached.length) return decorated;
+  if (!breached.length) return order ? autoPass(acc, decorated, order) : decorated;
 
   const now = new Date().toISOString();
   const reason = `Account failed — hard breach of ${breached.map((c) => `${c.label}: ${c.info}`).join("; ")}`;
@@ -43,6 +43,30 @@ export async function decorateAndEnforce(acc: DBAccount, order?: DBOrder | null)
   await notify(acc.userId, "Challenge failed", `Account #${acc.id}: ${reason}`, "error", "email");
   await audit(null, "account_auto_fail", acc.id, "account", reason);
   return decorateAccount(failed, order);
+}
+
+/**
+ * A challenge account (Phase 1/2) that reached its profit target with every rule met and no open
+ * position is marked Passed automatically, with the same side effects as an admin passing it
+ * (next stage or Flex activation-fee email, certificate).
+ */
+async function autoPass(acc: DBAccount, decorated: Awaited<ReturnType<typeof decorateAccount>>, order: DBOrder) {
+  if (acc.status !== "Active" || acc.phase === PHASE.FUNDED || acc.deliveryStatus !== "delivered") return decorated;
+  const checks = decorated.ruleChecks;
+  const target = checks.find((c) => c.id === "profit-target");
+  if (target?.status !== "passed") return decorated;
+  const days = checks.find((c) => c.id === "minimum-profitable-trading-days");
+  if (days && days.status !== "passed") return decorated;
+  if (checks.some((c) => c.status === "failed")) return decorated;
+  if (Math.abs(acc.equity - acc.balance) >= 0.01) return decorated; // open positions: wait until flat
+
+  // Only the request that flips the status runs the side effects, even when several load the dashboard at once.
+  const [passed] = await db.update<DBAccount>("trading_accounts", { id: eq(acc.id), status: eq("Active") }, { status: "Passed" });
+  if (!passed) return decorated;
+  await createNextStage(passed, order);
+  await issuePassCertificate(passed, order);
+  await audit(null, "account_auto_pass", acc.id, "account", `Account ${acc.id} passed ${acc.phase} automatically (profit $${(acc.balance - decorated.size).toFixed(2)})`);
+  return decorateAccount(passed, order);
 }
 
 export async function listAccounts(ctx: Ctx) {
