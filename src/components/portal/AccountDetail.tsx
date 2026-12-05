@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle, ArrowLeft, ArrowLeftRight, BarChart3, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock,
-  Copy, Download, ExternalLink, Eye, EyeOff, Globe, Home, Info, Laptop, Lock, Monitor, RefreshCw, Shield, SlidersHorizontal, Smartphone, Tablet,
+  Copy, Download, ExternalLink, Eye, EyeOff, Globe, Home, Info, Laptop, Lock, Monitor, RefreshCw, Shield, SlidersHorizontal, Smartphone, Tablet, Trophy,
 } from "lucide-react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, CopyButton, EmptyState, ErrorNote, Loading, Note, cx, useAction, useApi, usePaged } from "./ui";
@@ -88,6 +88,7 @@ export function AccountDetail({ accountId, backHref = "/dashboard", admin = fals
   const info = describeAccount(a, ordersById);
   const pending = a.deliveryStatus === "pending";
   const breached = isBreached(a);
+  const passed = a.status === "Passed" && !breached;
   const alerts = (a["ruleAlerts"] as { type?: string; title?: string; message?: string }[] | undefined) ?? [];
   const idLabel = pending ? "Pending" : a.login || a.id;
   const cycle = `Started ${fmtDate(a.createdAt)}${a.statisticsUpdatedAt ? ` · Synced ${fmtDate(a.statisticsUpdatedAt, true)}` : ""}`;
@@ -190,8 +191,23 @@ export function AccountDetail({ accountId, backHref = "/dashboard", admin = fals
         </div>
       </div>
 
-      {(breached || note || alerts.length > 0) && (
+      {(breached || passed || note || alerts.length > 0) && (
         <div className="mt-4 space-y-2">
+          {passed && (
+            <div role="status" className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-profit/60 bg-profit/15 px-4 py-4 text-profit">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-profit/20"><Trophy className="h-6 w-6" /></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold">Congratulations! {admin ? "This account has" : "Your account has"} passed {info.phase}</p>
+                <p className="mt-0.5 text-sm text-profit/90">
+                  {admin
+                    ? `Profit target reached with all rules met (${signed(info.profit)}).`
+                    : info.model === "Flex"
+                      ? `You reached the profit target (${signed(info.profit)}). Pay the activation fee to receive your funded account.`
+                      : `You reached the profit target (${signed(info.profit)}). Your next stage account will be prepared.`}
+                </p>
+              </div>
+            </div>
+          )}
           {breached && (
             <div role="alert" className="flex items-start gap-3 rounded-xl border-2 border-loss/60 bg-loss/15 px-4 py-4 text-loss">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
