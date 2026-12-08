@@ -32,6 +32,10 @@ export const env = {
   get metaTestEventCode() {
     return read("META_TEST_EVENT_CODE");
   },
+  /** Optional: overrides the second Meta pixel's Conversions API token (default in meta.ts). */
+  get metaCapiToken2() {
+    return read("META_CAPI_TOKEN_2");
+  },
   get crmPasscode() {
     return read("CRM_ADMIN_PASSCODE");
   },

@@ -4,6 +4,7 @@ import {
   orderStatusForPhase, releaseInventory, stagesFor, userMap,
 } from "../core";
 import { HttpError, body, isAdmin, numv, query, requireAdmin, requireUser, str, type Ctx } from "../http";
+import { trackDeliveredPurchase } from "../meta";
 import { decorateAccount, refreshStats } from "../stats";
 import { ensureOrderActive } from "./orders";
 import type { DBAccount, DBCertificate, DBInventory, DBOrder, DBUser } from "../types";
@@ -148,6 +149,12 @@ export async function saveAccount(ctx: Ctx) {
       if (credsChanged && b.releaseOld === true) await releaseInventory(existing);
       if (b.notifyTrader === true) await notify(account.userId, "Account credentials updated", await credentialsMessage(account), "info", "email");
     }
+  }
+
+  // First delivery of a purchased account (not later stages, not credential edits) = Meta Purchase.
+  if (order && existing?.deliveryStatus !== "delivered") {
+    const { model, planName } = await orderPlan(order);
+    if (account.phase === stagesFor(model)[0]) await trackDeliveredPurchase(order, planName);
   }
 
   if (status && existing && status !== existing.status && order) {

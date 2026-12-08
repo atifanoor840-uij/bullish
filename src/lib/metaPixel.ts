@@ -1,7 +1,5 @@
 import { propApi } from "./propApi";
 
-export const META_PIXEL_ID = "29666237749727647";
-
 declare global {
   interface Window {
     fbq?: (...args: any[]) => void;
@@ -15,12 +13,12 @@ const cookie = (name: string) =>
 /**
  * Fires standard Meta Pixel events via window.fbq and logs to server-side pixel tracking.
  */
-export function trackPixel(eventName: string, params?: Record<string, any>) {
+export function trackPixel(eventName: string, params?: Record<string, any>, fixedEventId?: string) {
   if (typeof window !== "undefined") {
     // Same id goes to the browser pixel and the server (Conversions API) so Meta counts it once.
-    const eventId = typeof crypto !== "undefined" && "randomUUID" in crypto
+    const eventId = fixedEventId ?? (typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
     if (typeof window.fbq === "function") {
       try {

@@ -4,6 +4,7 @@ import { Button, CopyButton, Field, Note, inputCls, useAction } from "./ui";
 import { propApi } from "@/lib/propApi";
 import { money } from "@/lib/portal";
 import { trackPixel } from "@/lib/metaPixel";
+import { purchaseEventId } from "@/lib/purchaseEvent";
 
 /** Firm deposit wallets for manual "Crypto QR" payments. Set the VITE_WALLET_* env vars. */
 export const WALLETS = [
@@ -90,7 +91,7 @@ export function PayOrder({ orderId, amount, paymentMethod, platform = "MT5", onD
               value: amount,
               currency: "USD",
               num_items: 1,
-            });
+            }, purchaseEventId(orderId));
             onDone?.();
           }
         }}

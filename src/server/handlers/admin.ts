@@ -4,6 +4,8 @@ import { audit, emailHtml, notify, releaseInventory, sendEmail, withUserNames } 
 import {
   HttpError, body, hashPassword, isAdmin, isStaff, numv, publicUser, query, requireAdmin, requireUser, str, type Ctx,
 } from "../http";
+import { META_PIXEL_ID } from "../../lib/metaPixelIds";
+import { postCapi, type CapiEvent } from "../meta";
 import type { DBAccount, DBCertificate, DBCoupon, DBInventory, DBNotification, DBPricingPlan, DBUser } from "../types";
 
 /* ---------------- notifications ---------------- */
@@ -306,49 +308,21 @@ export async function listSubscribers(ctx: Ctx) {
 
 const PIXEL_EVENTS = ["Purchase", "InitiateCheckout", "AddToCart", "AddPaymentInfo", "CompleteRegistration", "Lead", "Subscribe", "StartTrial"];
 
-/** Meta Pixel + Conversions API credentials (hardcoded on purpose — no env setup needed). */
-const META_PIXEL_ID = "29666237749727647";
-const META_CAPI_TOKEN =
-  "EAAhBb2ZBESXEBTMkqZA9UY7Eko6WnMZCjY5esICKTbCzEuqcsOWMoWwswzRYEC8qjZBxJhHIzBLCnsPpMDTS89JvoKnZBlIMMENpzReURqYJ75dD7BXX58R38ovL5wlqybmjX0fUvWoahBPMNnBVfIN334ajntSZBFnBEyB3gyGSMMZAM9qblCGOgD1TSePNAZDZD";
-const metaPixelId = () => META_PIXEL_ID;
-
 /**
- * Sends one event to the Meta Conversions API. The browser pixel fires the same event with the
+ * Forwards a browser event to the Meta Conversions API. The browser pixel fires the same event with the
  * same eventId, so Meta de-duplicates the pair. Returns null on success, or the error text.
  */
-async function sendCapi(ctx: Ctx, e: {
-  eventName: string; eventId?: string; eventSourceUrl?: string; fbp?: string; fbc?: string; customData?: Record<string, unknown>;
-}): Promise<string | null> {
-  const token = META_CAPI_TOKEN;
+async function sendCapi(ctx: Ctx, e: Omit<CapiEvent, "userData"> & { fbp?: string; fbc?: string }) {
+  const { fbp, fbc, ...event } = e;
   const ip = ctx.req.headers.get("cf-connecting-ip") || ctx.req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const userData: Record<string, string> = {};
-  if (ip) userData["client_ip_address"] = ip;
   const ua = ctx.req.headers.get("user-agent");
-  if (ua) userData["client_user_agent"] = ua;
-  if (e.fbp) userData["fbp"] = e.fbp;
-  if (e.fbc) userData["fbc"] = e.fbc;
-  const data = [{
-    event_name: e.eventName, event_time: Math.floor(Date.now() / 1000), action_source: "website", user_data: userData,
-    ...(e.eventId ? { event_id: e.eventId } : {}),
-    ...(e.eventSourceUrl ? { event_source_url: e.eventSourceUrl } : {}),
-    ...(e.customData ? { custom_data: e.customData } : {}),
-  }];
-  const post = async (testCode?: string) => {
-    try {
-      const res = await fetch(`https://graph.facebook.com/v19.0/${metaPixelId()}/events?access_token=${encodeURIComponent(token)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data, ...(testCode ? { test_event_code: testCode } : {}) }),
-      });
-      if (res.ok) return null;
-      return `Meta ${res.status}${testCode ? " (test)" : ""}: ${(await res.text()).slice(0, 300)}`;
-    } catch (err) {
-      return err instanceof Error ? err.message : "network error";
-    }
-  };
-  // The real event always goes out. With a test code set, a copy also goes to Events Manager → Test events.
-  const [real, test] = await Promise.all([post(), env.metaTestEventCode ? post(env.metaTestEventCode) : Promise.resolve(null)]);
-  return real ?? test;
+  return postCapi({
+    ...event,
+    userData: {
+      ...(ip ? { client_ip_address: ip } : {}), ...(ua ? { client_user_agent: ua } : {}),
+      ...(fbp ? { fbp } : {}), ...(fbc ? { fbc } : {}),
+    },
+  });
 }
 
 export async function trackPixel(ctx: Ctx) {
@@ -377,7 +351,7 @@ export async function trackPixel(ctx: Ctx) {
   if (PIXEL_EVENTS.includes(eventName)) {
     await db.insert("pixel_events", {
       id: crypto.randomUUID(), eventName, eventId: str(b.eventId) || null, source: "capi", status: error ? "failed" : "sent",
-      pixelId: metaPixelId(), error, value: value ?? null, currency, contentName: contentName ?? null,
+      pixelId: META_PIXEL_ID, error, value: value ?? null, currency, contentName: contentName ?? null,
       contentIds: contentIds ?? null, eventSourceUrl: str(b.eventSourceUrl) || null, createdAt: new Date().toISOString(),
     }).catch(() => {});
   }
@@ -386,8 +360,14 @@ export async function trackPixel(ctx: Ctx) {
 
 export async function listPixelEvents(ctx: Ctx) {
   await requireAdmin(ctx);
-  const events = await db.select<{ status: string; eventName: string; value?: number }>("pixel_events", {}, { order: "createdAt.desc", limit: 1000 });
-  const purchases = events.filter((e) => e.eventName === "Purchase");
+  const events = await db.select<{ status: string; eventName: string; eventId?: string | null; value?: number }>("pixel_events", {}, { order: "createdAt.desc", limit: 1000 });
+  // An order's Purchase can be logged twice (proof submitted, then delivered) under one eventId: count it once, like Meta does.
+  const seen = new Set<string>();
+  const purchases = events.filter((e) => {
+    if (e.eventName !== "Purchase" || (e.eventId && seen.has(e.eventId))) return false;
+    if (e.eventId) seen.add(e.eventId);
+    return true;
+  });
   return {
     events,
     summary: {

@@ -5,6 +5,7 @@
 import { db, eq, inList } from "./db";
 import { env } from "./env";
 import { rand, randDigits } from "./http";
+import { trackDeliveredPurchase } from "./meta";
 import { smtpSend } from "./smtp";
 import type {
   DBAccount, DBAffiliate, DBChallengePlan, DBCollaboratorSale, DBInventory, DBOffer, DBOrder, DBPricingPlan, DBReferral, DBUser,
@@ -441,6 +442,7 @@ export async function activateOrder(order: DBOrder, opts: { status: string; gate
     }
     await recordCollaboratorSale(current);
     await settleReferrals(current);
+    if (account.deliveryStatus === "delivered") await trackDeliveredPurchase(current, planName);
   }
   await audit(opts.actor ?? null, "order_activate", order.id, "order", `Order ${order.id} → ${opts.status}`);
   return { order: current, account };
