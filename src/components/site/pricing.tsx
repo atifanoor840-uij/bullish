@@ -13,11 +13,11 @@ import { trackPixel } from "@/lib/metaPixel";
 /** Static grid classes so the type selector fits however many types the CRM has active. */
 const COLS = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"];
 
-const MODEL_OF: Record<PlanType, PricingPlan["model"]> = { "1-Step": "One Step", "2-Step": "Two Step", "Instant": "Instant", Flex: "Flex" };
+export const MODEL_OF: Record<PlanType, PricingPlan["model"]> = { "1-Step": "One Step", "2-Step": "Two Step", "Instant": "Instant", Flex: "Flex" };
 
 /* ---------------- How it works ---------------- */
 
-const steps = [
+export const steps = [
   { icon: UserRound, t: "Pick a Plan", d: "Choose your program and account size." },
   { icon: Target, t: "Trade & Follow the Rules", d: "Practice on a demo account and stay within the risk limits." },
   { icon: Wallet, t: "Pass & Move Up", d: "Hit the target to unlock the next stage." },
@@ -176,15 +176,15 @@ export function HowItWorks() {
 /* ---------------- Pricing ---------------- */
 
 /** URL slugs for the plan type, e.g. /pricing?type=2-step&size=100k */
-const TYPE_SLUG: Record<PlanType, string> = { "1-Step": "1-step", "2-Step": "2-step", Instant: "instant", Flex: "flex" };
-const typeFromSlug = (s: string | null) => planTypes.find((t) => TYPE_SLUG[t] === s?.toLowerCase());
-const sizeFromSlug = (s: string | null) => {
+export const TYPE_SLUG: Record<PlanType, string> = { "1-Step": "1-step", "2-Step": "2-step", Instant: "instant", Flex: "flex" };
+export const typeFromSlug = (s: string | null) => planTypes.find((t) => TYPE_SLUG[t] === s?.toLowerCase());
+export const sizeFromSlug = (s: string | null) => {
   const m = s?.toLowerCase().match(/^(\d+)(k?)$/);
   return m ? Number(m[1]) * (m[2] ? 1000 : 1) : undefined;
 };
 
 /** Updates query params in place (no navigation, no new history entry), keeping hash and other params. */
-function setUrlParams(params: Record<string, string>) {
+export function setUrlParams(params: Record<string, string>) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);

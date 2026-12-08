@@ -93,46 +93,99 @@ export function FinalCta() {
   );
 }
 
-export function Footer() {
-  const cols = [
+/** Footer link columns, shared with the /start landing page. */
+export const footerCols = [
+  [
+    "Challenges",
     [
-      "Challenges",
-      [
-        { label: "1-Step Evaluation", href: "/#challenges" },
-        { label: "2-Step Evaluation", href: "/#challenges" },
-        { label: "Instant", href: "/#challenges" },
-        { label: "Flex Challenge ($9)", href: "/#challenges" },
-      ],
+      { label: "1-Step Evaluation", href: "/#challenges" },
+      { label: "2-Step Evaluation", href: "/#challenges" },
+      { label: "Instant", href: "/#challenges" },
+      { label: "Flex Challenge ($9)", href: "/#challenges" },
     ],
+  ],
+  [
+    "Company",
     [
-      "Company",
-      [
-        { label: "About Bullish 4ex", href: "/about" },
-        { label: "Payout Certificates", href: "/payouts" },
-        { label: "Trading Markets", href: "/#markets" },
-        { label: "Partner Platforms", href: "/#how" },
-      ],
+      { label: "About Bullish 4ex", href: "/about" },
+      { label: "Payout Certificates", href: "/payouts" },
+      { label: "Trading Markets", href: "/#markets" },
+      { label: "Partner Platforms", href: "/#how" },
     ],
+  ],
+  [
+    "Support",
     [
-      "Support",
-      [
-        { label: "Trading Rules", href: "https://help.bullish4ex.site/" },
-        { label: "24/7 Live Support", href: "/contact" },
-        { label: "Help Center & FAQ", href: "/#faq" },
-        { label: "Trader Dashboard", href: "/dashboard" },
-      ],
+      { label: "Trading Rules", href: "https://help.bullish4ex.site/" },
+      { label: "24/7 Live Support", href: "/contact" },
+      { label: "Help Center & FAQ", href: "/#faq" },
+      { label: "Trader Dashboard", href: "/dashboard" },
     ],
+  ],
+  [
+    "Legal & Policies",
     [
-      "Legal & Policies",
-      [
-        { label: "Terms of Service", href: "/rules" },
-        { label: "Privacy Policy", href: "/rules" },
-        { label: "Risk Disclosure", href: "/rules" },
-        { label: "Refund Policy", href: "/rules" },
-      ],
+      { label: "Terms of Service", href: "/rules" },
+      { label: "Privacy Policy", href: "/rules" },
+      { label: "Risk Disclosure", href: "/rules" },
+      { label: "Refund Policy", href: "/rules" },
     ],
-  ] as const;
+  ],
+] as const;
 
+/** Company disclaimers, shared with the /start landing page. */
+export function LegalText() {
+  return (
+    <>
+      <div className="space-y-2">
+        <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">Simulated trading environment</h4>
+        <p>
+          All accounts provided by Bullish4ex are demo accounts operating exclusively in a simulated trading environment. No actual trades are executed on live financial markets. The services we offer are designed for educational and evaluation purposes only.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">No investment services</h4>
+        <p>
+          The simulated trading services are provided by Bullish4ex, operated by FOR2FEET LIMITED. All content published and distributed by Bullish4ex and its related entities (collectively, the "Company") is for general informational purposes only.
+        </p>
+        <ul className="list-disc space-y-1 pl-4">
+          <li>The Company does not provide investment advice.</li>
+          <li>The Company does not solicit or recommend the purchase or sale of any financial instruments, securities, or funds.</li>
+          <li>The Company does not act as a broker, custodian, or financial intermediary.</li>
+        </ul>
+        <p>Participation in any program is voluntary, and all fees paid to the Company are strictly service fees only.</p>
+        <p>Program fees:</p>
+        <ul className="list-disc space-y-1 pl-4">
+          <li>are not deposits</li>
+          <li>do not represent client funds</li>
+          <li>are not investments</li>
+          <li>do not generate returns, interest, or profit</li>
+        </ul>
+        <p>
+          These fees are applied toward operational and administrative expenses, including platform infrastructure, technology, support services, and risk management systems. Payment of fees does not create any fiduciary, custodial, or investment relationship between participants and the Company. Participants should understand that such fees provide access only to simulated trading evaluations and related services in a demo environment. Nothing on this website or in our programs constitutes an offer to buy or sell futures, options, CFDs, forex, stocks, or any other financial instruments. All results displayed are based on simulated trading performance. Past simulated performance is not necessarily indicative of future results.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">General risk warning</h4>
+        <p>
+          Trading financial markets involves a high level of risk. Even in a simulated environment, strategies and outcomes may not reflect real-world execution. Participants should carefully consider their experience, objectives, and risk tolerance before engaging in any trading-related activity.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">Corporate & brand information</h4>
+        <p>Bullish4ex © 2026 is a brand name of FOR2FEET LIMITED.</p>
+        <p>
+          The website bullish4ex.site is owned and operated by FOR2FEET LIMITED, registered in England and Wales (Company No. 08382766), with its registered office at Christopher Corner, Oakridge Lynch, Stroud, England, GL6 7NZ.
+        </p>
+      </div>
+    </>
+  );
+}
+
+export function Footer() {
   return (
     <footer className="border-t border-white/[0.06] bg-black/60">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
@@ -147,7 +200,7 @@ export function Footer() {
             </span>
           </div>
         </div>
-        {cols.map(([t, links]) => (
+        {footerCols.map(([t, links]) => (
           <div key={t}>
             <p className="mb-4 font-display text-sm font-semibold tracking-wide text-foreground">{t}</p>
             <ul className="space-y-2.5">
@@ -166,50 +219,7 @@ export function Footer() {
       {/* Disclaimer */}
       <div className="border-t border-white/[0.06] bg-white/[0.015] px-5 py-10">
         <div className="mx-auto max-w-7xl space-y-6 text-[11px] leading-relaxed text-muted-foreground/80">
-          <div className="space-y-2">
-            <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">Simulated trading environment</h4>
-            <p>
-              All accounts provided by Bullish4ex are demo accounts operating exclusively in a simulated trading environment. No actual trades are executed on live financial markets. The services we offer are designed for educational and evaluation purposes only.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">No investment services</h4>
-            <p>
-              The simulated trading services are provided by Bullish4ex, operated by FOR2FEET LIMITED. All content published and distributed by Bullish4ex and its related entities (collectively, the "Company") is for general informational purposes only.
-            </p>
-            <ul className="list-disc space-y-1 pl-4">
-              <li>The Company does not provide investment advice.</li>
-              <li>The Company does not solicit or recommend the purchase or sale of any financial instruments, securities, or funds.</li>
-              <li>The Company does not act as a broker, custodian, or financial intermediary.</li>
-            </ul>
-            <p>Participation in any program is voluntary, and all fees paid to the Company are strictly service fees only.</p>
-            <p>Program fees:</p>
-            <ul className="list-disc space-y-1 pl-4">
-              <li>are not deposits</li>
-              <li>do not represent client funds</li>
-              <li>are not investments</li>
-              <li>do not generate returns, interest, or profit</li>
-            </ul>
-            <p>
-              These fees are applied toward operational and administrative expenses, including platform infrastructure, technology, support services, and risk management systems. Payment of fees does not create any fiduciary, custodial, or investment relationship between participants and the Company. Participants should understand that such fees provide access only to simulated trading evaluations and related services in a demo environment. Nothing on this website or in our programs constitutes an offer to buy or sell futures, options, CFDs, forex, stocks, or any other financial instruments. All results displayed are based on simulated trading performance. Past simulated performance is not necessarily indicative of future results.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">General risk warning</h4>
-            <p>
-              Trading financial markets involves a high level of risk. Even in a simulated environment, strategies and outcomes may not reflect real-world execution. Participants should carefully consider their experience, objectives, and risk tolerance before engaging in any trading-related activity.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground/90">Corporate & brand information</h4>
-            <p>Bullish4ex © 2026 is a brand name of FOR2FEET LIMITED.</p>
-            <p>
-              The website bullish4ex.site is owned and operated by FOR2FEET LIMITED, registered in England and Wales (Company No. 08382766), with its registered office at Christopher Corner, Oakridge Lynch, Stroud, England, GL6 7NZ.
-            </p>
-          </div>
+          <LegalText />
         </div>
       </div>
 

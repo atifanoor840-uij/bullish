@@ -1,6 +1,6 @@
-import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef as useReactRef, useState, type ReactNode } from "react";
-import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, ArrowLeft, Lock, Bitcoin, CreditCard } from "lucide-react";
+import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, Lock, Bitcoin, CreditCard } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Field, Loading, Note, PageHeader, cx, inputCls, useApi } from "@/components/portal/ui";
 import { PayOrder } from "@/components/portal/Checkout";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
@@ -115,30 +115,6 @@ function PromoBar({ discount, offer, expiresAt }: { discount?: number | undefine
   );
 }
 
-function Stepper({ step, onBack }: { step: 1 | 2; onBack?: (() => void) | undefined }) {
-  const items = ["Configure", "Payment"];
-  return (
-    <div className="flex items-center gap-2 text-xs font-semibold">
-      {items.map((label, i) => {
-        const n = (i + 1) as 1 | 2;
-        const done = step > n;
-        const active = step === n;
-        return (
-          <div key={label} className="flex items-center gap-2">
-            {i > 0 && <span className={cx("h-px w-8", step >= n ? "bg-primary" : "bg-white/15")} />}
-            <button type="button" disabled={!(done && onBack)} onClick={onBack} className={cx("flex items-center gap-2", done && onBack && "cursor-pointer hover:opacity-80")}>
-            <span className={cx("flex h-6 w-6 items-center justify-center rounded-full border", active || done ? "border-primary bg-primary text-primary-foreground" : "border-white/20 text-muted-foreground")}>
-              {done ? <Check className="h-3.5 w-3.5" /> : n}
-            </span>
-            <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function NewChallenge() {
   const { data, error, loading, reload } = useApi(async () => {
     const [plans, coupons, aff, offers] = await Promise.all([
@@ -169,32 +145,6 @@ function NewChallenge() {
   const [order, setOrder] = useState<Order | null>(null);
   const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
   const didInitSelection = useReactRef(false);
-  // The payment step is a real history entry (?step=payment) so the browser back button returns to step 1.
-  const router = useRouter();
-  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
-  const pushedPayment = useReactRef(false);
-  const step: 1 | 2 = new URLSearchParams(searchStr).get("step") === "payment" && pushedPayment.current ? 2 : 1;
-  const withStep = (on: boolean) => {
-    const params = new URLSearchParams(window.location.search);
-    if (on) params.set("step", "payment"); else params.delete("step");
-    const qs = params.toString();
-    return `${window.location.pathname}${qs ? `?${qs}` : ""}`;
-  };
-  const goToPayment = () => {
-    pushedPayment.current = true;
-    router.history.push(withStep(true));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-  const backToConfigure = () => {
-    if (pushedPayment.current && new URLSearchParams(window.location.search).get("step") === "payment") router.history.back();
-    else router.history.replace(withStep(false));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-  // Opening ?step=payment directly (refresh / shared link) has no configuration yet — start at step 1.
-  useEffect(() => {
-    if (!pushedPayment.current && new URLSearchParams(window.location.search).get("step") === "payment") router.history.replace(withStep(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [agree, setAgree] = useState(false);
 
   // Only models and sizes that exist (and are active) in the CRM catalog.
@@ -356,12 +306,11 @@ function NewChallenge() {
   if (error) return <ErrorNote message={error} onRetry={reload} />;
   if (!data || (!data.plans.length && !comboOffers.length)) return <Card><EmptyState title="No challenges available right now" body="Please check back soon." /></Card>;
 
-  // Step 1 shows the price before the payment-method discount (crypto -5% is applied in step 2).
-  // Combo offers always stay at their exact fixed price.
-  const configTotal = selectedCombo
+  // Price per payment method (crypto gets an extra 5% off). Combo offers always stay at their exact fixed price.
+  const priceFor = (crypto: boolean) => selectedCombo
     ? comboPrice
     : plan
-    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: false, referralBalance: data?.referralBalance ?? 0, useReferralBalance: useRef })
+    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: crypto, referralBalance: data.referralBalance, useReferralBalance: useRef })
     : 0;
   const promo = selectedCombo ? undefined : (tileCoupon ?? undefined);
   const promoOffer = selectedCombo ?? data?.offers[0];
@@ -384,30 +333,20 @@ function NewChallenge() {
       <div className="flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.08] bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
         <div>
-          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">{step === 1 ? "Buy Your Challenge" : "Payment"}</h1>
-          <p className="text-sm text-muted-foreground">{step === 1 ? "Configure your account and complete purchase" : "Choose how you want to pay"}</p>
+          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Buy Your Challenge</h1>
+          <p className="text-sm text-muted-foreground">Configure your account and complete purchase</p>
         </div>
       </div>
-      <div className="flex items-center gap-4">
-        {step === 2 && (
-          <button onClick={backToConfigure} className="flex items-center gap-2 rounded-lg border border-white/10 px-3.5 py-2 text-xs font-semibold transition hover:border-primary/50">
-            <ArrowLeft className="h-3.5 w-3.5 text-primary" />Change plan
-          </button>
-        )}
-        <Stepper step={step} onBack={step === 2 ? backToConfigure : undefined} />
-        {step === 1 && (
-          <button
-            onClick={() => document.getElementById("challenge-summary")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="hidden items-center gap-2 rounded-lg border border-white/10 px-3.5 py-2 text-xs font-semibold transition hover:border-primary/50 sm:flex"
-          >
-            <ShoppingBag className="h-3.5 w-3.5 text-primary" />Checkout
-          </button>
-        )}
-      </div>
+      <button
+        onClick={() => document.getElementById("challenge-summary")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        className="hidden items-center gap-2 rounded-lg border border-white/10 px-3.5 py-2 text-xs font-semibold transition hover:border-primary/50 sm:flex"
+      >
+        <ShoppingBag className="h-3.5 w-3.5 text-primary" />Checkout
+      </button>
     </div>
   );
 
-  // Blue "virtual capital" card shared by both steps.
+  // Blue "virtual capital" order summary card.
   const capitalCard = (amount: number, children: ReactNode) => (
     <div id="challenge-summary" className="overflow-hidden rounded-3xl border border-white/[0.06] bg-[#0f1424] scroll-mt-24">
       <div className="bg-gradient-to-br from-[#1d5fff] to-[#3b8bff] px-6 pt-7 pb-16 sm:px-8">
@@ -438,92 +377,13 @@ function NewChallenge() {
     "border-amber-500/25 bg-amber-500/[0.06]",
   );
 
-  if (step === 2) {
-    const cryptoPrice = selectedCombo
-      ? comboPrice
-      : plan
-      ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: true, referralBalance: data.referralBalance, useReferralBalance: useRef })
-      : 0;
-    const cardComboAvailable = !selectedCombo || !!bullishIdForPrice(comboPrice);
-    const methods = [
-      { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: cryptoPrice, note: selectedCombo ? "Fixed combo price" : coupon ? `${coupon.discountPercent}% + 5% extra = ${coupon.discountPercent + 5}% OFF` : "Extra 5% OFF with crypto",
-        on: "border-profit/70 bg-gradient-to-b from-profit/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--profit)]", iconCls: "border-profit/40 bg-profit/15 text-profit", priceCls: "bg-profit/15 text-profit", noteCls: "text-profit/80" },
-      { id: "Card" as const, title: "Card", sub: "Visa, Mastercard & more", icon: <CreditCard className="h-7 w-7" />, amount: configTotal, note: selectedCombo ? (cardComboAvailable ? "Fixed combo price" : "Unavailable for this amount — use Crypto") : coupon ? `${coupon.discountPercent}% OFF applied` : "Secure card checkout",
-        on: "border-primary/70 bg-gradient-to-b from-primary/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--primary)]", iconCls: "border-primary/40 bg-primary/15 text-primary", priceCls: "bg-primary/15 text-primary", noteCls: "text-primary/80" },
-    ];
-    const summary: [string, ReactNode, string?][] = selectedCombo
-      ? [
-          ["Combo Offer", selectedCombo.name],
-          ["Accounts", selectedComboItems.map((i) => `${sizeLabel(i.size)} ${i.model}`).join(" + ")],
-          ["Platform", platform],
-          ["Total Price", money(comboPrice), "text-profit"],
-        ]
-      : [
-          ["Program", activeModel],
-          ["Account Size", money(plan?.size ?? 0, 0)],
-          ["Platform", platform],
-          ...(weekend ? [["Weekend Holding", "+20%"] as [string, ReactNode]] : []),
-          ...(coupon ? [[`Promo ${coupon.code}`, `-${coupon.discountPercent}%`, "text-profit"] as [string, ReactNode, string]] : []),
-          ["Base Price", money(base)],
-          ...(activeModel === "Flex" ? [["Activation (on pass)", money(activationFee), "text-amber-400"] as [string, ReactNode, string]] : []),
-        ];
-
-    return (
-      <>
-        {header}
-        <div className="mx-auto max-w-2xl space-y-6">
-          <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0f1424]">
-            <h2 className="border-b border-white/[0.06] px-6 py-4 font-display text-base font-bold">Choose Payment Method</h2>
-            <div className="space-y-4 p-5 sm:p-6">
-              {(promo || promoOffer) && (
-                <PromoBar discount={promo?.discountPercent} offer={promoOffer?.name} expiresAt={promoExpires} />
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {methods.map((m) => {
-                  const on = payMethod === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => { setErr(""); setMethod(m.id); }}
-                      className={cx("flex flex-col items-center rounded-2xl border px-4 py-7 text-center transition", on ? m.on : "border-white/[0.08] hover:border-white/20")}
-                    >
-                      <span className={cx("flex h-16 w-16 items-center justify-center rounded-2xl border", m.iconCls)}>{m.icon}</span>
-                      <span className="mt-4 font-display text-lg font-bold">{m.title}</span>
-                      <span className="mt-1 text-xs text-muted-foreground">{m.sub}</span>
-                      <span className={cx("mt-4 rounded-lg px-4 py-1.5 font-display text-base font-bold", m.priceCls)}>{money(m.amount)}</span>
-                      <span className={cx("mt-2 text-[11px]", m.noteCls)}>{m.note}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0f1424]">
-            <h2 className="border-b border-white/[0.06] px-6 py-4 font-display text-base font-bold">Order Summary</h2>
-            <dl className="divide-y divide-white/[0.06] px-6 py-2 text-sm">
-              {summary.map(([k, v, cls]) => (
-                <div key={k} className="flex items-center justify-between py-3">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className={cx("font-semibold", cls)}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {err && <Note tone="error">{err}</Note>}
-          <Button variant="primary" className="w-full rounded-xl py-3.5 text-base" busy={busy} onClick={() => place()}>
-            <Lock className="h-4 w-4" />Pay {money(total)} with {payMethod}<ArrowRight className="h-4 w-4" />
-          </Button>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <button onClick={backToConfigure} className="flex items-center gap-1.5 transition hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Back</button>
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" />Secure checkout</span>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const cardComboAvailable = !selectedCombo || !!bullishIdForPrice(comboPrice);
+  const methods = [
+    { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: priceFor(true), note: selectedCombo ? "Fixed combo price" : coupon ? `${coupon.discountPercent}% + 5% extra = ${coupon.discountPercent + 5}% OFF` : "Extra 5% OFF with crypto",
+      on: "border-profit/70 bg-gradient-to-b from-profit/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--profit)]", iconCls: "border-profit/40 bg-profit/15 text-profit", priceCls: "bg-profit/15 text-profit", noteCls: "text-profit/80" },
+    { id: "Card" as const, title: "Card", sub: "Visa, Mastercard & more", icon: <CreditCard className="h-7 w-7" />, amount: priceFor(false), note: selectedCombo ? (cardComboAvailable ? "Fixed combo price" : "Unavailable for this amount — use Crypto") : coupon ? `${coupon.discountPercent}% OFF applied` : "Secure card checkout",
+      on: "border-primary/70 bg-gradient-to-b from-primary/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--primary)]", iconCls: "border-primary/40 bg-primary/15 text-primary", priceCls: "bg-primary/15 text-primary", noteCls: "text-primary/80" },
+  ];
 
   const minComboPrice = comboOffers.length ? Math.min(...comboOffers.map((o) => comboPriceOf(o))) : 0;
 
@@ -599,7 +459,7 @@ function NewChallenge() {
             return (
               <button
                 key={p.id}
-                onClick={() => { setSelectedComboId(null); setSize(p.size); }}
+                onClick={() => { setSelectedComboId(null); setSize(p.size); setErr(""); }}
                 className={cx("relative min-w-[7.5rem] rounded-2xl border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
               >
                 {isPopularSize(p.size) && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Most popular</span>}
@@ -650,6 +510,31 @@ function NewChallenge() {
             </section>
           )}
 
+          <section>
+            <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground">PAYMENT METHOD</p>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              {methods.map((m) => {
+                const on = payMethod === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => { setErr(""); setMethod(m.id); }}
+                    className={cx("flex flex-col items-center rounded-2xl border px-3 py-5 text-center transition sm:px-4", on ? m.on : "border-white/[0.08] bg-[#0f1424] hover:border-white/20")}
+                  >
+                    <span className={cx("flex h-12 w-12 items-center justify-center rounded-xl border", m.iconCls)}>{m.icon}</span>
+                    <span className="mt-3 font-display text-base font-bold">{m.title}</span>
+                    <span className="mt-1 text-xs text-muted-foreground">{m.sub}</span>
+                    <span className="mt-3 flex-1" />
+                    <span className={cx("rounded-lg px-4 py-1.5 font-display text-base font-bold", m.priceCls)}>{money(m.amount)}</span>
+                    <span className={cx("mt-2 text-[11px]", m.noteCls)}>{m.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {!!data.offers.length && (
             <section className="space-y-2">
               {data.offers.map((o) => (
@@ -665,7 +550,7 @@ function NewChallenge() {
           )}
         </div>
 
-        {capitalCard(configTotal, (
+        {capitalCard(total, (
           <>
             {selectedCombo ? (
               <>
@@ -681,6 +566,7 @@ function NewChallenge() {
                 {weekend && row("Weekend holding", "+20%")}
                 {activationRow}
                 {coupon && row(<span className="text-profit">Promo {coupon.code}</span>, <span className="text-profit">-{coupon.discountPercent}%</span>, "border-profit/30 bg-profit/[0.07]")}
+                {isCrypto && row(<span className="text-profit">Crypto discount</span>, <span className="text-profit">-5%</span>, "border-profit/30 bg-profit/[0.07]")}
               </>
             )}
             <label className="flex cursor-pointer items-center gap-3 px-1 pt-1 text-xs text-muted-foreground">
@@ -690,15 +576,17 @@ function NewChallenge() {
                 <a href="/rules" target="_blank" rel="noreferrer" className="text-primary hover:underline">Refund Policy</a> <span className="text-loss">*</span>
               </span>
             </label>
+            {err && <Note tone="error">{err}</Note>}
             <Button
               variant="primary"
               className="w-full rounded-xl py-3.5 text-base"
-              disabled={!agree || (!selectedCombo && !plan)}
-              onClick={() => { setErr(""); goToPayment(); }}
+              busy={busy}
+              disabled={busy || !agree || (!selectedCombo && !plan)}
+              onClick={() => place()}
             >
-              {selectedCombo ? `Place Combo Order — ${money(configTotal)}` : `Place Challenge — ${money(configTotal)}`}<ArrowRight className="h-4 w-4" />
+              <Lock className="h-4 w-4" />Pay {money(total)} with {payMethod}<ArrowRight className="h-4 w-4" />
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground"><Bitcoin className="h-3.5 w-3.5" />Secure checkout · Pay with crypto or card on next step</p>
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />Secure checkout</p>
           </>
         ))}
       </div>

@@ -56,6 +56,7 @@
   --color-primary-glow: var(--primary-glow);
   --color-profit: var(--profit);
   --color-loss: var(--loss);
+  --color-offer: var(--offer);
   --font-display: "Sora", sans-serif;
   --font-sans: "Inter", sans-serif;
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -271,3 +272,20 @@
 @utility logo-blue {
   filter: hue-rotate(180deg) saturate(1.3) brightness(0.95);
 }
+
+/* ---------- /start landing page: deep navy theme, scoped to its wrapper ---------- */
+@layer base {
+  .start-page {
+    --background: #08090f;
+    --card: #0c0f1a;
+    --loss: #ff6b81;
+    --offer: #2be38f;
+    --profit: #2be38f;
+    --primary: #4d7dff;
+  }
+}
+.start-page, .start-page .font-display, .start-page :is(h1, h2, h3, h4) { font-family: "Hanken Grotesk", "Inter", sans-serif; }
+.start-page :is(h1, h2, h3) { letter-spacing: -0.03em; text-wrap: balance; }
+.start-page :is(a, button, summary):focus-visible { outline: 2px solid #8fb0ff; outline-offset: 3px; }
+@keyframes step-fill { from { width: 0; } to { width: 100%; } }
+@utility animate-step { animation: step-fill 5s linear both; }

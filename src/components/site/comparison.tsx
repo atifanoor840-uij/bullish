@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Zap, Clock, ListChecks, MonitorSmartphone, ShieldCheck } from "lucide-react";
 import { Pill, Reveal } from "./primitives";
 
-const features = [
+export const features = [
   { icon: Zap, t: "Fast Account Delivery", d: "Get your simulated account details soon after checkout." },
   { icon: Clock, t: "No Time Limits", d: "Take as long as you need to complete your evaluation." },
   { icon: ListChecks, t: "Clear Trading Rules", d: "Simple targets and drawdown limits, tracked live on your dashboard." },

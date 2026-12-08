@@ -19,6 +19,7 @@ import { Route as PayoutsRouteImport } from './routes/payouts'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as StartRouteImport } from './routes/start'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAffiliatesRouteImport } from './routes/admin/affiliates'
 import { Route as AdminCollaboratorsRouteImport } from './routes/admin/collaborators'
@@ -98,6 +99,11 @@ const RulesRoute = RulesRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartRoute = StartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/admin/affiliates': typeof AdminAffiliatesRoute
   '/admin/collaborators': typeof AdminCollaboratorsRoute
   '/admin/coupons': typeof AdminCouponsRoute
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/admin/affiliates': typeof AdminAffiliatesRoute
   '/admin/collaborators': typeof AdminCollaboratorsRoute
   '/admin/coupons': typeof AdminCouponsRoute
@@ -345,6 +353,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/admin/affiliates': typeof AdminAffiliatesRoute
   '/admin/collaborators': typeof AdminCollaboratorsRoute
   '/admin/coupons': typeof AdminCouponsRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/rules'
     | '/signup'
+    | '/start'
     | '/admin/affiliates'
     | '/admin/collaborators'
     | '/admin/coupons'
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/rules'
     | '/signup'
+    | '/start'
     | '/admin/affiliates'
     | '/admin/collaborators'
     | '/admin/coupons'
@@ -471,6 +482,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/rules'
     | '/signup'
+    | '/start'
     | '/admin/affiliates'
     | '/admin/collaborators'
     | '/admin/coupons'
@@ -514,6 +526,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   RulesRoute: typeof RulesRoute
   SignupRoute: typeof SignupRoute
+  StartRoute: typeof StartRoute
   ApiSplatRoute: typeof ApiSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
 }
@@ -588,6 +601,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/start': {
+      id: '/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof StartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -888,6 +908,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   RulesRoute: RulesRoute,
   SignupRoute: SignupRoute,
+  StartRoute: StartRoute,
   ApiSplatRoute: ApiSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
 }

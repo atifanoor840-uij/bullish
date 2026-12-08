@@ -64,7 +64,7 @@ export function LiveTicker() {
 /* ---------------- Instrument icons ---------------- */
 
 const flagCode: Record<string, string> = { EUR: "eu", USD: "us", GBP: "gb", JPY: "jp", AUD: "au", CAD: "ca", CHF: "ch" };
-const flag = (cur: string) => `https://flagcdn.com/w80/${flagCode[cur] ?? "us"}.png`;
+const flag = (cur: string) => `/flags/${flagCode[cur] ?? "us"}.svg`;
 const coin = (sym: string) => `https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.18.1/svg/color/${sym.toLowerCase()}.svg`;
 
 const Round = ({ src, className = "" }: { src: string; className?: string }) => (
@@ -72,7 +72,7 @@ const Round = ({ src, className = "" }: { src: string; className?: string }) => 
 );
 
 /** Flag pair for FX, coin logo for crypto, badge for metals / indices / energy. */
-function AssetIcon({ a }: { a: Asset }) {
+export function AssetIcon({ a }: { a: Asset }) {
   const [base = "", quote = ""] = a.symbol.split("/");
   if (a.cls === "Forex") {
     return (
@@ -113,7 +113,7 @@ function AssetIcon({ a }: { a: Asset }) {
 /* ---------------- Markets table ---------------- */
 
 /** Tiny sparkline built from the ticks seen while the page is open. */
-function Spark({ price, up }: { price: number; up: boolean }) {
+export function Spark({ price, up }: { price: number; up: boolean }) {
   const [pts, setPts] = useState<number[]>([]);
   useEffect(() => { setPts((p) => [...p.slice(-29), price]); }, [price]);
   const d = useMemo(() => {
