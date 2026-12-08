@@ -9,6 +9,7 @@ import { isPopularSize } from "@/lib/site-data";
 import { bogoBadge, bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic, offerSummary } from "@/lib/offers";
 import { trackPixel } from "@/lib/metaPixel";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
+import { cryptoDiscountFor } from "@/lib/cryptoDiscount";
 
 export const Route = createFileRoute("/dashboard/new-challenge")({
   head: () => ({
@@ -212,7 +213,7 @@ function NewChallenge() {
   const total = selectedCombo
     ? comboPrice
     : plan
-    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: payMethod.toLowerCase().includes("crypto"), referralBalance: data?.referralBalance ?? 0, useReferralBalance: useRef })
+    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, cryptoPercent: payMethod.toLowerCase().includes("crypto") ? cryptoDiscountFor(plan.size) : 0, referralBalance: data?.referralBalance ?? 0, useReferralBalance: useRef })
     : 0;
   const base = selectedCombo ? comboPrice : plan ? plan.price * (weekend ? 1.2 : 1) : 0;
   const isCrypto = payMethod.toLowerCase().includes("crypto");
@@ -306,12 +307,14 @@ function NewChallenge() {
   if (error) return <ErrorNote message={error} onRetry={reload} />;
   if (!data || (!data.plans.length && !comboOffers.length)) return <Card><EmptyState title="No challenges available right now" body="Please check back soon." /></Card>;
 
-  // Price per payment method (crypto gets an extra 5% off). Combo offers always stay at their exact fixed price.
+  // Price per payment method (crypto gets an extra 5% off on selected sizes). Combo offers always stay at their exact fixed price.
   const priceFor = (crypto: boolean) => selectedCombo
     ? comboPrice
     : plan
-    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, isCrypto: crypto, referralBalance: data.referralBalance, useReferralBalance: useRef })
+    ? computeCheckoutTotal({ catalogPrice: plan.price, weekendHoldingAddon: weekend, discountPercent: coupon?.discountPercent ?? 0, cryptoPercent: crypto ? cryptoDiscountFor(plan.size) : 0, referralBalance: data.referralBalance, useReferralBalance: useRef })
     : 0;
+  // 0 when the size has no crypto discount, or when rounding up cancels it (e.g. the $9 Flex price).
+  const cryptoOff = plan && priceFor(true) < priceFor(false) ? cryptoDiscountFor(plan.size) : 0;
   const promo = selectedCombo ? undefined : (tileCoupon ?? undefined);
   const promoOffer = selectedCombo ?? data?.offers[0];
   const promoExpires = promo?.expiresAt ?? promoOffer?.expiresAt;
@@ -379,7 +382,7 @@ function NewChallenge() {
 
   const cardComboAvailable = !selectedCombo || !!bullishIdForPrice(comboPrice);
   const methods = [
-    { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: priceFor(true), note: selectedCombo ? "Fixed combo price" : coupon ? `${coupon.discountPercent}% + 5% extra = ${coupon.discountPercent + 5}% OFF` : "Extra 5% OFF with crypto",
+    { id: "Crypto" as const, title: "Crypto", sub: "Bitcoin, Ethereum, USDT, TRX & USDC", icon: <Bitcoin className="h-7 w-7" />, amount: priceFor(true), note: selectedCombo ? "Fixed combo price" : coupon ? (cryptoOff ? `${coupon.discountPercent}% + ${cryptoOff}% extra = ${coupon.discountPercent + cryptoOff}% OFF` : `${coupon.discountPercent}% OFF applied`) : cryptoOff ? `Extra ${cryptoOff}% OFF with crypto` : "Secure crypto checkout",
       on: "border-profit/70 bg-gradient-to-b from-profit/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--profit)]", iconCls: "border-profit/40 bg-profit/15 text-profit", priceCls: "bg-profit/15 text-profit", noteCls: "text-profit/80" },
     { id: "Card" as const, title: "Card", sub: "Visa, Mastercard & more", icon: <CreditCard className="h-7 w-7" />, amount: priceFor(false), note: selectedCombo ? (cardComboAvailable ? "Fixed combo price" : "Unavailable for this amount — use Crypto") : coupon ? `${coupon.discountPercent}% OFF applied` : "Secure card checkout",
       on: "border-primary/70 bg-gradient-to-b from-primary/[0.10] to-transparent shadow-[inset_0_-2px_0_0_var(--primary)]", iconCls: "border-primary/40 bg-primary/15 text-primary", priceCls: "bg-primary/15 text-primary", noteCls: "text-primary/80" },
@@ -566,7 +569,7 @@ function NewChallenge() {
                 {weekend && row("Weekend holding", "+20%")}
                 {activationRow}
                 {coupon && row(<span className="text-profit">Promo {coupon.code}</span>, <span className="text-profit">-{coupon.discountPercent}%</span>, "border-profit/30 bg-profit/[0.07]")}
-                {isCrypto && row(<span className="text-profit">Crypto discount</span>, <span className="text-profit">-5%</span>, "border-profit/30 bg-profit/[0.07]")}
+                {isCrypto && cryptoOff > 0 && row(<span className="text-profit">Crypto discount</span>, <span className="text-profit">-{cryptoOff}%</span>, "border-profit/30 bg-profit/[0.07]")}
               </>
             )}
             <label className="flex cursor-pointer items-center gap-3 px-1 pt-1 text-xs text-muted-foreground">

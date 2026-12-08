@@ -8,6 +8,7 @@ import {
 import { HttpError, body, hmacHex, isAdmin, json, numv, origin, query, requireAdmin, requireUser, safeEqual, str, type Ctx } from "../http";
 import { couponExpired } from "./catalog";
 import { bullishCheckoutUrl, bullishIdForPrice } from "../../lib/bullishCheckout";
+import { cryptoDiscountFor } from "../../lib/cryptoDiscount";
 import type { DBAccount, DBAffiliate, DBCoupon, DBOffer, DBOrder, DBPricingPlan, DBReferral } from "../types";
 
 export async function listOrders(ctx: Ctx) {
@@ -98,7 +99,7 @@ export async function createOrder(ctx: Ctx) {
     }
   }
   const isCrypto = paymentMethod.toLowerCase().includes("crypto");
-  const pct = discount + (isCrypto ? 5 : 0);
+  const pct = discount + (isCrypto ? cryptoDiscountFor(plan.size) : 0);
   const final = Math.ceil(base - base * (pct / 100));
   const referral = b.useReferralBalance ? Math.min(final, await referralBalance(user.id)) : 0;
   const amount = +(final - referral).toFixed(2);

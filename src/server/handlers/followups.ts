@@ -31,7 +31,7 @@ export const SEGMENTS: Record<SegmentId, { label: string; description: string }>
   no_orders: { label: "No purchase yet", description: "Active traders who never created an order." },
   failed_challenge: { label: "Failed challenge", description: "Latest challenge failed and no new paid order since — offer a retry." },
   all_traders: { label: "All active traders", description: "Promotions and announcements for every active trader." },
-  crypto_extra_5: { label: "5% extra off (crypto)", description: "Promote the extra 5% OFF on crypto payments for an account size you choose — every active trader." },
+  crypto_extra_5: { label: "5% extra off (crypto)", description: "Promote the extra 5% OFF on crypto payments for $50K, $100K or $200K accounts (the only sizes that get it) — every active trader." },
   pricing: { label: "Pricing", description: "Send the live price list for the accounts you pick — choose exactly which traders get it." },
 };
 
