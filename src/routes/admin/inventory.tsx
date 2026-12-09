@@ -9,6 +9,11 @@ export const Route = createFileRoute("/admin/inventory")({ component: AdminInven
 
 type F = "available" | "delivered" | "all";
 
+const SIZES = [3000, 5000, 10000, 25000, 50000, 100000, 200000];
+const DEFAULT_SERVER = "VantageMarkets-Demo";
+const SERVERS = [DEFAULT_SERVER];
+const CUSTOM = "__custom__";
+
 function AdminInventory() {
   const { data, error, loading, reload } = useApi(async () => (await propApi.admin.inventory()).plans, [], "/admin");
   const [filter, setFilter] = useState<F>("available");
@@ -22,7 +27,7 @@ function AdminInventory() {
 
   return (
     <>
-      <PageHeader title="Inventory" subtitle="Pre-created platform credentials, delivered automatically when an order is paid." actions={<Button variant="primary" onClick={() => setEdit({ platform: "MT5", size: 100000 })}><Plus className="h-4 w-4" />Add credentials</Button>} />
+      <PageHeader title="Inventory" subtitle="Pre-created platform credentials, delivered automatically when an order is paid." actions={<Button variant="primary" onClick={() => setEdit({ platform: "MT5", size: 100000, server: DEFAULT_SERVER })}><Plus className="h-4 w-4" />Add credentials</Button>} />
       {error && <ErrorNote message={error} onRetry={reload} />}
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <StatCard highlight label="Available" value={avail.length} sub={bySize.map((s) => `${sizeLabel(s)} ×${avail.filter((i) => i.size === s).length}`).join(" · ") || "Pool is empty"} />
@@ -63,6 +68,8 @@ function AdminInventory() {
 
 function EditItem({ item, onClose, onChanged }: { item: Partial<InventoryItem>; onClose: () => void; onChanged: () => void }) {
   const [f, setF] = useState({ platform: item.platform ?? "MT5", size: String(item.size ?? ""), login: item.login ?? "", password: item.password ?? "", server: item.server ?? "", externalStatisticsId: item.externalStatisticsId ?? "", graphLink: item.graphLink ?? "" });
+  const [customServer, setCustomServer] = useState(!!f.server && !SERVERS.includes(f.server));
+  const sizes = [...new Set([...SIZES, ...(Number(f.size) ? [Number(f.size)] : [])])].sort((a, b) => a - b);
   const { busy, note, run } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
@@ -85,10 +92,17 @@ function EditItem({ item, onClose, onChanged }: { item: Partial<InventoryItem>; 
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Platform"><select value={f.platform} onChange={set("platform")} className={inputCls}>{["MT5", "MT4", "cTrader"].map((p) => <option key={p}>{p}</option>)}</select></Field>
-        <Field label="Account size ($)"><input type="number" value={f.size} onChange={set("size")} className={inputCls} /></Field>
+        <Field label="Account size ($)"><select value={f.size} onChange={set("size")} className={inputCls}>{!f.size && <option value="">Select size</option>}{sizes.map((s) => <option key={s} value={String(s)}>${s.toLocaleString()}</option>)}</select></Field>
         <Field label="Login"><input value={f.login} onChange={set("login")} className={inputCls} /></Field>
         <Field label="Password"><input value={f.password} onChange={set("password")} className={inputCls} /></Field>
-        <Field label="Server" className="sm:col-span-2"><input value={f.server} onChange={set("server")} className={inputCls} /></Field>
+        <Field label="Server" className="sm:col-span-2">
+          <select value={customServer ? CUSTOM : f.server} onChange={(e) => { if (e.target.value === CUSTOM) { setCustomServer(true); setF({ ...f, server: "" }); } else { setCustomServer(false); setF({ ...f, server: e.target.value }); } }} className={inputCls}>
+            {!customServer && !f.server && <option value="">Select server</option>}
+            {SERVERS.map((s) => <option key={s} value={s}>{s}</option>)}
+            <option value={CUSTOM}>Custom server…</option>
+          </select>
+          {customServer && <input value={f.server} onChange={set("server")} className={`${inputCls} mt-2`} placeholder="Enter custom server name" autoFocus />}
+        </Field>
         <Field label="Statistics ID"><input value={f.externalStatisticsId} onChange={set("externalStatisticsId")} className={inputCls} /></Field>
         <Field label="Public stats link"><input value={f.graphLink} onChange={set("graphLink")} className={inputCls} placeholder="https://" /></Field>
         {item.status === "delivered" && <p className="text-[11px] text-amber-500 sm:col-span-2">Delivered to order {item.orderId}. Credential changes are blocked while assigned; the stats link still syncs to the account.</p>}
