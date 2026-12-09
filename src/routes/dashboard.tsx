@@ -6,6 +6,7 @@ import {
 import { Shell, type NavGroup, type NavItem } from "@/components/portal/Shell";
 import { PortalCtx } from "@/components/portal/context";
 import { Button } from "@/components/portal/ui";
+import { OffersTicker, TICKER_HEIGHT, useTickerData } from "@/components/portal/OffersTicker";
 import { propApi, isUnauthorized, type User } from "@/lib/propApi";
 import { clearImpersonation, exitImpersonation, getImpersonation, type Impersonation } from "@/lib/impersonation";
 
@@ -60,6 +61,8 @@ function DashboardLayout() {
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
   const [imp, setImp] = useState<Impersonation | null>(null);
+  const ticker = useTickerData();
+  const hasTicker = ticker.offers.length + ticker.coupons.length > 0;
   // Admin-view / verify-email banners only on the main dashboard page.
   const pathname = useLocation({ select: (l) => l.pathname });
   const isHome = pathname.replace(/\/+$/, "") === "/dashboard";
@@ -124,6 +127,8 @@ function DashboardLayout() {
         bottomNav={bottomNav}
         notificationsTo="/dashboard/notifications"
         unread={unread}
+        banner={hasTicker ? <OffersTicker offers={ticker.offers} coupons={ticker.coupons} /> : undefined}
+        bannerHeight={TICKER_HEIGHT}
         topActions={<Button variant="primary" size="sm" href="/dashboard/new-challenge"><PlusCircle className="h-4 w-4" />Start Challenge</Button>}
       >
         {isHome && imp && (

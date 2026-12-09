@@ -14,7 +14,7 @@ export type NavGroup = { title?: string; items: NavItem[] };
  * and an optional phone bottom nav.
  */
 export function Shell({
-  groups, user, area, onSignOut, topActions, bottomNav, notificationsTo, unread = 0, children,
+  groups, user, area, onSignOut, topActions, bottomNav, notificationsTo, unread = 0, banner, bannerHeight = 0, children,
 }: {
   groups: NavGroup[];
   user: User | null;
@@ -24,6 +24,9 @@ export function Shell({
   bottomNav?: NavItem[];
   notificationsTo?: string;
   unread?: number;
+  /** Optional full-width strip fixed above the navbar (e.g. offers ticker). */
+  banner?: ReactNode;
+  bannerHeight?: number;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -119,10 +122,11 @@ export function Shell({
   );
 
   return (
-    <div className="portal-bg min-h-screen text-foreground antialiased">
+    <div className="portal-bg min-h-screen text-foreground antialiased" style={{ ["--bh" as string]: `${banner ? bannerHeight : 0}px` }}>
+      {banner}
       <div className="flex h-svh w-full overflow-hidden">
         {/* Navbar */}
-        <nav className="portal-bg fixed inset-x-0 top-0 z-30 flex h-[62px] items-center border-b border-white/5 xl:border-b-0 xl:bg-none">
+        <nav className="portal-bg fixed inset-x-0 top-[var(--bh)] z-30 flex h-[62px] items-center border-b border-white/5 xl:border-b-0 xl:bg-none">
           <div className="flex flex-1 items-center justify-between px-2 xl:px-6">
             <div className="flex items-center gap-1">
               <button aria-label="Open menu" onClick={() => setOpen(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-white/[0.05] xl:hidden"><Menu className="size-6" /></button>
@@ -147,7 +151,7 @@ export function Shell({
         </nav>
 
         {/* Desktop sidebar */}
-        <aside className={cx("hidden shrink-0 pt-[62px] transition-[width] duration-200 xl:block", collapsed ? "w-16" : "w-60")}>
+        <aside className={cx("hidden shrink-0 pt-[calc(62px+var(--bh))] transition-[width] duration-200 xl:block", collapsed ? "w-16" : "w-60")}>
           <div className="h-full overflow-hidden rounded-tr-[2rem] border-t border-r border-border">{sidebar(collapsed, false)}</div>
         </aside>
 
@@ -159,9 +163,9 @@ export function Shell({
           </div>
         )}
 
-        <main className="relative flex min-w-0 flex-1 flex-col pt-[62px]">
+        <main className="relative flex min-w-0 flex-1 flex-col pt-[calc(62px+var(--bh))]">
           <div className="h-full overflow-x-hidden overflow-y-auto rounded-t-[2rem] xl:ml-6 xl:mr-6">
-            <div className="min-h-[calc(100vh-62px)] bg-background">
+            <div className="min-h-[calc(100vh-62px-var(--bh))] bg-background">
               <div className={cx("mx-auto max-w-[1440px] px-4 pt-6 lg:px-10", bottomNav ? "pb-28 lg:pb-10" : "pb-10")}>{children}</div>
             </div>
           </div>

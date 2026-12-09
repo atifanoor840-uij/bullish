@@ -8,6 +8,7 @@ import { money, num, price, sizeLabel } from "@/lib/portal";
 import { isPopularSize } from "@/lib/site-data";
 import { bogoBadge, bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic } from "@/lib/offers";
 import { trackPixel } from "@/lib/metaPixel";
+import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
 import { cryptoDiscountFor } from "@/lib/cryptoDiscount";
 
@@ -137,6 +138,12 @@ function NewChallenge() {
   const [useRef, setUseRef] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Coupon clicked in the dashboard offers ticker while already on this page.
+  useEffect(() => {
+    const onApply = (e: Event) => { const c = (e as CustomEvent<string>).detail; if (c) { setCode(c); setErr(""); } };
+    window.addEventListener(APPLY_COUPON_EVENT, onApply);
+    return () => window.removeEventListener(APPLY_COUPON_EVENT, onApply);
+  }, []);
   const [order, setOrder] = useState<Order | null>(null);
   const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
   const didInitSelection = useReactRef(false);
