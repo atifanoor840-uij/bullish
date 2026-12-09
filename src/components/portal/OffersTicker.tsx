@@ -78,8 +78,9 @@ export function OffersTicker({ offers, coupons }: { offers: Offer[]; coupons: Co
       className="fixed inset-x-0 top-0 z-40 flex items-center overflow-hidden border-b border-indigo-400/30 bg-gradient-to-r from-indigo-700 via-violet-700 to-indigo-700 text-white"
       style={{ height: TICKER_HEIGHT }}
     >
-      <div className="marquee" style={{ ["--marquee-duration" as string]: `${Math.max(25, count * reps * 5)}s` }}>
-        {Array.from({ length: reps }, (_, i) => <div key={i} className="flex" aria-hidden={i > 0}>{items}</div>)}
+      {/* shrink-0 everywhere: otherwise flex squeezes each copy to the viewport width and the copies overlap. */}
+      <div className="marquee shrink-0" style={{ ["--marquee-duration" as string]: `${Math.max(25, count * reps * 5)}s` }}>
+        {Array.from({ length: reps }, (_, i) => <div key={i} className="flex shrink-0 whitespace-nowrap" aria-hidden={i > 0}>{items}</div>)}
       </div>
     </div>
   );
