@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef as useReactRef, useState, type ReactNode } from "react";
-import { Check, Tag, ShieldCheck, Gift, Clock, Sparkles, ShoppingBag, Rocket, ArrowRight, Lock, Bitcoin, CreditCard } from "lucide-react";
+import { Check, Tag, ShieldCheck, Gift, Sparkles, ShoppingBag, Rocket, ArrowRight, Lock, Bitcoin, CreditCard } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Field, Loading, Note, PageHeader, cx, inputCls, useApi } from "@/components/portal/ui";
 import { PayOrder } from "@/components/portal/Checkout";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
 import { money, num, price, sizeLabel } from "@/lib/portal";
 import { isPopularSize } from "@/lib/site-data";
-import { bogoBadge, bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic, offerSummary } from "@/lib/offers";
+import { bogoBadge, bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic } from "@/lib/offers";
 import { trackPixel } from "@/lib/metaPixel";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
 import { cryptoDiscountFor } from "@/lib/cryptoDiscount";
@@ -34,7 +34,26 @@ const DEFAULT_REAL_PRICE: Record<number, number> = {
   100000: 529,
   200000: 999,
 };
-const PLATFORMS = ["MT5"] as const;
+const PLATFORMS = ["MT5", "MT4"] as const;
+const PLATFORM_META: Record<(typeof PLATFORMS)[number], { name: string; logo: string; from: string }> = {
+  MT5: { name: "MetaTrader 5", logo: "/platforms/mt5.png", from: "from-emerald-400 to-sky-500" },
+  MT4: { name: "MetaTrader 4", logo: "/platforms/mt4.png", from: "from-sky-400 to-blue-600" },
+};
+
+// Green check shown on the top-right corner of a selected card.
+const Tick = () => (
+  <span className="absolute -top-2 -right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-profit text-white"><Check className="h-3.5 w-3.5" /></span>
+);
+
+// Real platform logo from /public/platforms; falls back to a coloured badge if the file is missing.
+function PlatformLogo({ p }: { p: (typeof PLATFORMS)[number] }) {
+  const [failed, setFailed] = useState(false);
+  const meta = PLATFORM_META[p];
+  if (failed) {
+    return <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-sm font-extrabold text-white", meta.from)}>{p.slice(2)}</span>;
+  }
+  return <img src={meta.logo} alt={meta.name} width={44} height={44} onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-md object-contain" />;
+}
 const FLEX_ACTIVATION_DISCOUNT = 5;
 
 // Live countdown to a real expiry date (coupon / offer `expiresAt`). Returns null once expired.
@@ -52,31 +71,6 @@ function useCountdown(expiresAt?: string) {
   return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60, soon: ms < 24 * 3600 * 1000 };
 }
 
-function Countdown({ expiresAt, compact }: { expiresAt?: string | undefined; compact?: boolean }) {
-  const c = useCountdown(expiresAt);
-  if (!c) return null;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const parts: [number, string][] = [...(c.d > 0 ? [[c.d, "d"] as [number, string]] : []), [c.h, "h"], [c.m, "m"], [c.s, "s"]];
-  if (compact) {
-    return (
-      <span className={cx("inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums", c.soon ? "text-loss" : "text-[#60a5fa]")}>
-        <Clock className="h-3.5 w-3.5" />
-        {parts.map(([v, u]) => `${pad(v)}${u}`).join(" ")}
-      </span>
-    );
-  }
-  return (
-    <div className="flex items-center gap-1.5">
-      {parts.map(([v, u]) => (
-        <div key={u} className={cx("flex min-w-[2.6rem] flex-col items-center rounded-lg border px-1.5 py-1", c.soon ? "border-loss/40 bg-loss/10" : "border-white/10 bg-black/30")}>
-          <span className="font-mono text-lg font-bold leading-none tabular-nums">{pad(v)}</span>
-          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{u === "d" ? "days" : u === "h" ? "hrs" : u === "m" ? "min" : "sec"}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const MODEL_META: Record<PricingPlan["model"], { sub: string; badge?: string }> = {
   "One Step": { sub: "Single-phase evaluation" },
   "Two Step": { sub: "Two-phase evaluation" },
@@ -90,7 +84,7 @@ function PromoBar({ discount, offer, expiresAt }: { discount?: number | undefine
   const pad = (n: number) => String(n).padStart(2, "0");
   const boxes = c ? [...(c.d > 0 ? [c.d] : []), c.h, c.m, c.s] : [];
   return (
-    <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-2xl border border-indigo-400/30 bg-gradient-to-r from-indigo-700/70 via-indigo-600/60 to-violet-600/60 px-5 py-4 shadow-[0_10px_40px_-15px_rgba(99,102,241,0.6)]">
+    <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-md border border-indigo-400/30 bg-gradient-to-r from-indigo-700/70 via-indigo-600/60 to-violet-600/60 px-5 py-4 shadow-[0_10px_40px_-15px_rgba(99,102,241,0.6)]">
       {!!discount && (
         <span className="flex items-center gap-2 font-display text-base font-bold">
           <Rocket className="h-4 w-4 text-pink-300" />Up to {discount}% OFF
@@ -107,7 +101,7 @@ function PromoBar({ discount, offer, expiresAt }: { discount?: number | undefine
           {boxes.map((v, i) => (
             <span key={i} className="flex items-center gap-1">
               {i > 0 && <span className="text-xs text-white/60">:</span>}
-              <span className="flex h-10 min-w-[2.4rem] items-center justify-center rounded-lg border border-white/25 bg-white/10 font-display text-lg font-bold italic tabular-nums">{pad(v)}</span>
+              <span className="flex h-10 min-w-[2.4rem] items-center justify-center rounded-md border border-white/25 bg-white/10 font-display text-lg font-bold italic tabular-nums">{pad(v)}</span>
             </span>
           ))}
         </span>
@@ -334,7 +328,7 @@ function NewChallenge() {
   const header = (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.08] bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-md border border-white/[0.08] bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Buy Your Challenge</h1>
           <p className="text-sm text-muted-foreground">Configure your account and complete purchase</p>
@@ -342,7 +336,7 @@ function NewChallenge() {
       </div>
       <button
         onClick={() => document.getElementById("challenge-summary")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-        className="hidden items-center gap-2 rounded-lg border border-white/10 px-3.5 py-2 text-xs font-semibold transition hover:border-primary/50 sm:flex"
+        className="hidden items-center gap-2 rounded-md border border-white/10 px-3.5 py-2 text-xs font-semibold transition hover:border-primary/50 sm:flex"
       >
         <ShoppingBag className="h-3.5 w-3.5 text-primary" />Checkout
       </button>
@@ -351,13 +345,13 @@ function NewChallenge() {
 
   // Blue "virtual capital" order summary card.
   const capitalCard = (amount: number, children: ReactNode) => (
-    <div id="challenge-summary" className="overflow-hidden rounded-3xl border border-white/[0.06] bg-[#0f1424] scroll-mt-24">
+    <div id="challenge-summary" className="overflow-hidden rounded-md border border-white/[0.06] bg-[#0f1424] scroll-mt-24">
       <div className="bg-gradient-to-br from-[#1d5fff] to-[#3b8bff] px-6 pt-7 pb-16 sm:px-8">
         <p className="text-[11px] font-bold tracking-[0.18em] text-white/80">{selectedCombo ? "COMBO VIRTUAL CAPITAL" : "VIRTUAL CAPITAL"}</p>
         <p className="font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">{money(selectedCombo ? comboCapital : (plan?.size ?? 0), 0)}</p>
       </div>
       <div className="-mt-10 space-y-3 px-4 pb-6 sm:px-6">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#131a2c] py-6 text-center">
+        <div className="rounded-md border border-white/[0.08] bg-[#131a2c] py-6 text-center">
           {!selectedCombo && base - amount > 0.005 && <p className="text-sm text-muted-foreground line-through">{money(base)}</p>}
           <p className="font-display text-4xl font-extrabold">{money(amount)}</p>
           {selectedCombo && <p className="mt-1 text-xs font-medium text-gold">Fixed combo price · {selectedComboItems.length} accounts included</p>}
@@ -368,7 +362,7 @@ function NewChallenge() {
   );
 
   const row = (label: ReactNode, value: ReactNode, cls = "") => (
-    <div className={cx("flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#171e31] px-4 py-3 text-sm", cls)}>
+    <div className={cx("flex items-center justify-between gap-3 rounded-md border border-white/[0.06] bg-[#171e31] px-4 py-3 text-sm", cls)}>
       <span className="text-muted-foreground">{label}</span>
       <span className="font-semibold">{value}</span>
     </div>
@@ -396,11 +390,11 @@ function NewChallenge() {
 
       {/* Evaluation model tabs (includes Combo when active) */}
       <div className="mb-6 flex justify-center">
-        <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/[0.06] bg-[#121726] p-1.5">
+        <div className="grid w-full grid-cols-2 gap-1.5 rounded-md border border-white/[0.06] bg-[#121726] p-1.5 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-center sm:gap-1">
           {comboOffers.length > 0 && (
             <button
               onClick={() => { setSelectedComboId(comboOffers[0]!.id); setErr(""); }}
-              className={cx("shrink-0 rounded-xl px-5 py-2.5 text-center transition sm:px-8", selectedCombo ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
+              className={cx("relative min-w-0 shrink-0 rounded-md px-3 py-2.5 text-center transition sm:px-8", selectedCombo ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
             >
               <span className="flex items-center justify-center gap-1.5 font-display text-[15px] font-bold">
                 Combo
@@ -409,6 +403,7 @@ function NewChallenge() {
               <span className={cx("block text-xs", selectedCombo ? "text-[#1d5fff]/80" : "text-muted-foreground")}>
                 Start for {price(minComboPrice)}
               </span>
+              {selectedCombo && <Tick />}
             </button>
           )}
           {models.map((m) => {
@@ -419,7 +414,7 @@ function NewChallenge() {
               <button
                 key={m}
                 onClick={() => { setSelectedComboId(null); setModel(m); setErr(""); }}
-                className={cx("shrink-0 rounded-xl px-5 py-2.5 text-center transition sm:px-8", on ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
+                className={cx("relative min-w-0 shrink-0 rounded-md px-3 py-2.5 text-center transition sm:px-8 [&:last-child:nth-child(odd)]:col-span-2", on ? "bg-white text-[#1d5fff] shadow-lg" : "text-foreground/80 hover:bg-white/[0.04]")}
               >
                 <span className="flex items-center justify-center gap-1.5 font-display text-[15px] font-bold">
                   {m}
@@ -428,6 +423,7 @@ function NewChallenge() {
                 <span className={cx("block text-xs", on ? "text-[#1d5fff]/80" : "text-muted-foreground")}>
                   {flexFrom !== undefined ? `Start for ${price(flexFrom)}` : meta.sub}
                 </span>
+                {on && <Tick />}
               </button>
             );
           })}
@@ -446,12 +442,13 @@ function NewChallenge() {
               <button
                 key={o.id}
                 onClick={() => { setSelectedComboId(o.id); setErr(""); }}
-                className={cx("relative min-w-[9.5rem] rounded-2xl border px-6 py-4 text-center font-display transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
+                className={cx("relative min-w-[9.5rem] rounded-md border px-6 py-4 text-center font-display transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
               >
                 <span className="absolute -top-2 left-3 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Combo</span>
-                <span className="absolute -top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold text-primary-foreground">{price(cPrice)}</span>
+                <span className="absolute -bottom-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold text-primary-foreground">{price(cPrice)}</span>
                 <span className="block text-lg font-bold">{items.map((x) => sizeLabel(x.size)).join(" + ")}</span>
                 <span className={cx("mt-0.5 block text-[11px] font-medium", on ? "text-[#1d5fff]/80" : "text-muted-foreground")}>{modelsText}</span>
+                {on && <Tick />}
               </button>
             );
           })
@@ -463,11 +460,12 @@ function NewChallenge() {
               <button
                 key={p.id}
                 onClick={() => { setSelectedComboId(null); setSize(p.size); setErr(""); }}
-                className={cx("relative min-w-[7.5rem] rounded-2xl border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
+                className={cx("relative min-w-[7.5rem] rounded-md border px-6 py-4 font-display text-lg font-bold transition", on ? "border-white bg-white text-[#1d5fff] shadow-lg" : "border-white/10 bg-[#121726] hover:border-white/25")}
               >
                 {isPopularSize(p.size) && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-loss px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">Most popular</span>}
-                {offer && <span className="absolute -top-2 right-2 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">{bogoBadge(offer)}</span>}
+                {offer && <span className="absolute -bottom-2 right-2 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">{bogoBadge(offer)}</span>}
                 {money(p.size, 0)}
+                {on && <Tick />}
               </button>
             );
           })
@@ -484,25 +482,30 @@ function NewChallenge() {
         <div className="space-y-6">
           <section>
             <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground">PLATFORM</p>
-            <div className="space-y-2">
-              {PLATFORMS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPlatform(p)}
-                  className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-4 text-left transition", p === platform ? "border-white/15 bg-[#121726]" : "border-white/[0.06] bg-[#0f1424] hover:border-white/15")}
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-500 text-[11px] font-extrabold text-white">5</span>
-                  <span className="font-semibold">MetaTrader 5</span>
-                  {p === platform && <Check className="ml-auto h-4 w-4 text-primary" />}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-3">
+              {PLATFORMS.map((p) => {
+                const on = p === platform;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setPlatform(p)}
+                    className={cx("relative flex w-full items-center gap-3 rounded-md border px-3 py-3.5 text-left transition sm:px-4", on ? "border-primary/70 bg-gradient-to-b from-primary/[0.12] to-transparent shadow-[inset_0_-2px_0_0_var(--primary)]" : "border-white/[0.08] bg-[#0f1424] hover:border-white/20")}
+                  >
+                    <PlatformLogo p={p} />
+                    <span className="font-display text-sm font-bold leading-tight sm:text-base">{PLATFORM_META[p].name}</span>
+                    {on && <Tick />}
+                  </button>
+                );
+              })}
             </div>
           </section>
 
           {!selectedCombo && (
             <section>
               <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground">OPTIONAL ADDONS</p>
-              <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#121726] px-4 py-4">
+              <label className="flex cursor-pointer items-center gap-4 rounded-md border border-white/[0.06] bg-[#121726] px-4 py-4">
                 <input type="checkbox" checked={weekend} onChange={(e) => setWeekend(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
                 <span className="flex-1 text-sm">
                   <span className="font-semibold">Weekend Holding</span>{" "}
@@ -524,33 +527,19 @@ function NewChallenge() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => { setErr(""); setMethod(m.id); }}
-                    className={cx("flex flex-col items-center rounded-2xl border px-3 py-5 text-center transition sm:px-4", on ? m.on : "border-white/[0.08] bg-[#0f1424] hover:border-white/20")}
+                    className={cx("flex flex-col items-center rounded-md border px-3 py-5 text-center transition sm:px-4", on ? m.on : "border-white/[0.08] bg-[#0f1424] hover:border-white/20")}
                   >
-                    <span className={cx("flex h-12 w-12 items-center justify-center rounded-xl border", m.iconCls)}>{m.icon}</span>
+                    <span className={cx("flex h-12 w-12 items-center justify-center rounded-md border", m.iconCls)}>{m.icon}</span>
                     <span className="mt-3 font-display text-base font-bold">{m.title}</span>
                     <span className="mt-1 text-xs text-muted-foreground">{m.sub}</span>
                     <span className="mt-3 flex-1" />
-                    <span className={cx("rounded-lg px-4 py-1.5 font-display text-base font-bold", m.priceCls)}>{money(m.amount)}</span>
+                    <span className={cx("rounded-md px-4 py-1.5 font-display text-base font-bold", m.priceCls)}>{money(m.amount)}</span>
                     <span className={cx("mt-2 text-[11px]", m.noteCls)}>{m.note}</span>
                   </button>
                 );
               })}
             </div>
           </section>
-
-          {!!data.offers.length && (
-            <section className="space-y-2">
-              {data.offers.map((o) => (
-                <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.07] px-4 py-3 text-sm">
-                  <Gift className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="flex-1"><span className="font-semibold">{o.name}</span> <span className="text-muted-foreground">· {o.description || offerSummary(o)}</span></span>
-                  {o.expiresAt && new Date(o.expiresAt).getTime() > Date.now() && (
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">Ends in <Countdown expiresAt={o.expiresAt} compact /></span>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
         </div>
 
         {capitalCard(total, (
@@ -559,13 +548,13 @@ function NewChallenge() {
               <>
                 {row("Offer", selectedCombo.name)}
                 {selectedComboItems.map((item, idx) => row(`Account ${idx + 1}`, `${sizeLabel(item.size)} · ${item.model}`))}
-                {row("Platform", "MetaTrader 5")}
+                {row("Platform", PLATFORM_META[platform].name)}
                 {row(<span className="text-profit">Combo Total</span>, <span className="text-profit">{money(comboPrice)} (Fixed)</span>, "border-profit/30 bg-profit/[0.07]")}
               </>
             ) : (
               <>
                 {row("Challenge", activeModel)}
-                {row("Platform", "MetaTrader 5")}
+                {row("Platform", PLATFORM_META[platform].name)}
                 {weekend && row("Weekend holding", "+20%")}
                 {activationRow}
                 {coupon && row(<span className="text-profit">Promo {coupon.code}</span>, <span className="text-profit">-{coupon.discountPercent}%</span>, "border-profit/30 bg-profit/[0.07]")}
@@ -582,7 +571,7 @@ function NewChallenge() {
             {err && <Note tone="error">{err}</Note>}
             <Button
               variant="primary"
-              className="w-full rounded-xl py-3.5 text-base"
+              className="w-full rounded-md py-3.5 text-base"
               busy={busy}
               disabled={busy || !agree || (!selectedCombo && !plan)}
               onClick={() => place()}
