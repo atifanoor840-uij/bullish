@@ -90,10 +90,25 @@ export function LogoMark({ className = "h-9 w-auto" }: { className?: string }) {
   return <img src="/logo-mark.png" alt="" aria-hidden width={173} height={256} className={`logo-blue select-none ${className}`} draggable={false} />;
 }
 
+/** Small Santa hat drawn as SVG, sits on top of the logo mark for the holiday season. */
+export function SantaHat({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 52" aria-hidden className={`pointer-events-none select-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)] ${className}`}>
+      <path d="M8 40 C12 22 22 8 40 6 C50 5 57 10 58 20 C54 15 47 14 44 18 C40 24 44 32 50 40 Z" fill="#d61f2c" />
+      <path d="M14 38 C18 24 26 13 39 10 C30 16 24 26 22 38 Z" fill="#ff4a55" opacity="0.55" />
+      <rect x="4" y="36" width="50" height="11" rx="5.5" fill="#f8fafc" />
+      <circle cx="57" cy="21" r="6.5" fill="#f8fafc" />
+    </svg>
+  );
+}
+
 export function Logo({ href = "/", markOnly = false }: { href?: string; markOnly?: boolean }) {
   return (
     <a href={href} className="flex items-center gap-2.5" aria-label="Bullish 4ex home">
-      <LogoMark />
+      <span className="relative inline-flex">
+        <LogoMark />
+        <SantaHat className="absolute -top-3 -left-1.5 w-7 -rotate-[18deg]" />
+      </span>
       {!markOnly && (
         <span className="font-display text-lg font-extrabold tracking-tight">
           BULLISH<span className="text-primary">4</span>EX

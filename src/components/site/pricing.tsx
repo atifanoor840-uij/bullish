@@ -5,6 +5,7 @@ import {
   sizes, planTypes, planMeta, getPlan, isPopularSize, type Objective, type PlanType,
 } from "@/lib/site-data";
 import { CtaButton, Reveal, SectionHead, fmt } from "./primitives";
+import { PaymentIcons } from "./payment-icons";
 import { propApi, type Coupon, type Offer, type PricingPlan } from "@/lib/propApi";
 import { bogoBadge, bogoFor, isLive, isPublic, offerSummary } from "@/lib/offers";
 import { price as fmtPrice, sizeLabel } from "@/lib/portal";
@@ -384,6 +385,7 @@ export function Pricing() {
                 >
                   Start Evaluation
                 </CtaButton>
+                <PaymentIcons className="mt-3" />
                 <p className="mt-3 text-center text-xs text-muted-foreground">
                   Already have an account?{" "}
                   <a href={`/login?next=${encodeURIComponent(checkoutHref)}`} className="font-semibold text-primary hover:underline">

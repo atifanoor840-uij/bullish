@@ -289,3 +289,33 @@
 .start-page :is(a, button, summary):focus-visible { outline: 2px solid #8fb0ff; outline-offset: 3px; }
 @keyframes step-fill { from { width: 0; } to { width: 100%; } }
 @utility animate-step { animation: step-fill 5s linear both; }
+
+/* ---------- Christmas theme (hero) ---------- */
+@keyframes snow-fall {
+  0% { transform: translate3d(0, -10vh, 0); }
+  100% { transform: translate3d(var(--drift, 20px), 110vh, 0); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.2); }
+  50% { opacity: 0.35; filter: brightness(0.7); }
+}
+@utility snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: white;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+@utility xmas-bulb {
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+@utility xmas-glow {
+  background:
+    radial-gradient(40% 50% at 15% 10%, rgba(214, 31, 44, 0.22), transparent 70%),
+    radial-gradient(40% 50% at 85% 90%, rgba(22, 163, 74, 0.18), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowflake, .xmas-bulb { animation: none; }
+}

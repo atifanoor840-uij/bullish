@@ -63,6 +63,7 @@ function Index() {
       <Navbar />
       <main>
         <Hero />
+
         <Stats />
         <HowItWorks />
         <Pricing />

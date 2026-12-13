@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Menu, X, Users, CircleDollarSign, Globe, MapPin } from "lucide-react";
-import { navLinks, partners, stats } from "@/lib/site-data";
+import { navLinks, stats } from "@/lib/site-data";
+import { paymentMethods } from "./payment-icons";
 import { Counter, CtaButton, Logo, Pill, Reveal } from "./primitives";
 import { propApi } from "@/lib/propApi";
 import { isLive, isPublic } from "@/lib/offers";
@@ -93,6 +94,53 @@ export function Navbar() {
   );
 }
 
+/** Deterministic snowflakes (same on server and client, so no hydration mismatch). */
+const SNOW = Array.from({ length: 60 }, (_, i) => {
+  // Rounded to 2 decimals so server and browser produce identical style strings.
+  const r = (n: number) => Math.round(((((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1) * 100) / 100;
+  const f = (v: number) => Number(v.toFixed(2));
+  return { left: f(r(1) * 100), size: f(2 + r(2) * 4), dur: f(9 + r(3) * 12), delay: f(-r(4) * 20), drift: f((r(5) - 0.5) * 80), opacity: f(0.35 + r(6) * 0.6) };
+});
+
+function Snowfall() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {SNOW.map((f, i) => (
+        <span
+          key={i}
+          className="snowflake"
+          style={{ left: `${f.left}%`, width: f.size, height: f.size, opacity: f.opacity, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: `${f.drift}px` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const BULB_COLORS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f97316"];
+
+/** Twinkling string of Christmas lights hanging across the top of the hero. */
+function ChristmasLights() {
+  const count = 24;
+  const wire = "M0 8" + Array.from({ length: 6 }, (_, k) => ` Q ${k * 200 + 100} 48 ${(k + 1) * 200} 8`).join("");
+  return (
+    <svg aria-hidden viewBox="0 0 1200 70" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-24 h-14 w-full md:top-28">
+      <path d={wire} fill="none" stroke="#2d4a38" strokeWidth="2" />
+      {Array.from({ length: count }, (_, i) => {
+        const x = (i + 0.5) * (1200 / count);
+        const t = (x % 200) / 200;
+        const y = 8 + 80 * t * (1 - t);
+        const c = BULB_COLORS[i % BULB_COLORS.length];
+        return (
+          <g key={i} className="xmas-bulb" style={{ animationDelay: `${(i % 5) * 0.3}s` }}>
+            <rect x={x - 2.5} y={y - 1} width="5" height="5" rx="1" fill="#3f5f4b" />
+            <ellipse cx={x} cy={y + 10} rx="5" ry="8" fill={c} style={{ filter: `drop-shadow(0 0 6px ${c})` }} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export function Hero() {
   const promo = usePromo();
   return (
@@ -103,6 +151,10 @@ export function Hero() {
       <div className="dot-map pointer-events-none absolute inset-x-0 top-1/3 bottom-0" />
       <div className="gold-glow pointer-events-none absolute top-0 left-1/2 h-[420px] w-[800px] -translate-x-1/2 opacity-20" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-background" />
+      {/* Christmas: festive red/green glow, hanging lights and falling snow */}
+      <div className="xmas-glow pointer-events-none absolute inset-0" />
+      <ChristmasLights />
+      <Snowfall />
 
       {/* Floating crystal candles on the sides */}
       <motion.img
@@ -134,8 +186,13 @@ export function Hero() {
             </a>
           </Reveal>
         )}
+        <Reveal delay={0.05}>
+          <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1.5 text-sm font-semibold text-red-200 backdrop-blur">
+            <span aria-hidden>🎄</span> Merry Christmas from Bullish4ex <span aria-hidden>🎅</span>
+          </p>
+        </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="text-silver mt-8 text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
+          <h1 className="text-silver mt-6 text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
             Prove Your Skills.<br />
             Trade with Clear Rules.
           </h1>
@@ -161,15 +218,16 @@ export function Hero() {
 
 /** Scrolling strip of platforms / payment partners. */
 export function TrustBar() {
-  const list = [...partners, ...partners];
+  const list = [...paymentMethods, ...paymentMethods];
   return (
     <section className="relative border-y border-white/[0.05] bg-white/[0.01]">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-5 py-6 md:flex-row">
         <div className="mask-fade-x w-full overflow-hidden">
-          <div className="marquee gap-12" style={{ ["--marquee-duration" as string]: "35s" }}>
-            {list.map((p, i) => (
-              <span key={i} className="font-display text-sm font-semibold tracking-wide whitespace-nowrap text-foreground/40 transition hover:text-foreground/80">
-                {p}
+          <div className="marquee gap-10" style={{ ["--marquee-duration" as string]: "35s" }}>
+            {list.map(({ name, Icon }, i) => (
+              <span key={i} className="flex items-center gap-2.5 font-display text-sm font-semibold tracking-wide whitespace-nowrap text-foreground/60 opacity-80 transition hover:text-foreground hover:opacity-100">
+                <Icon />
+                {name}
               </span>
             ))}
           </div>
