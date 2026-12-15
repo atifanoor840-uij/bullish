@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
+import { certificates } from "@/lib/certificates";
 
 export const Route = createFileRoute("/payouts")({
   head: () => ({
@@ -20,27 +21,6 @@ export const Route = createFileRoute("/payouts")({
   }),
   component: PayoutsPage,
 });
-
-type Certificate = {
-  name: string;
-  country: string;
-  amount: number;
-  date: string; // ISO
-  image: string;
-};
-
-const certificates: Certificate[] = [
-  { name: "Oliver Hughes", country: "United Kingdom", amount: 2788, date: "2026-11-03", image: "/payouts/oliver-hughes.webp" },
-  { name: "Omar Al Falasi", country: "United Arab Emirates", amount: 1628, date: "2026-11-15", image: "/payouts/omar-al-falasi.webp" },
-  { name: "Felix Wagner", country: "Germany", amount: 2094, date: "2026-11-12", image: "/payouts/felix-wagner.webp" },
-  { name: "Thiago Santos", country: "Brazil", amount: 716, date: "2026-11-09", image: "/payouts/thiago-santos.webp" },
-  { name: "Rohan Mehta", country: "India", amount: 1356, date: "2026-11-07", image: "/payouts/rohan-mehta.webp" },
-  { name: "Ethan Walker", country: "United States", amount: 537, date: "2026-11-01", image: "/payouts/ethan-walker.webp" },
-  { name: "Khalid Al Mansoori", country: "United Arab Emirates", amount: 1903, date: "2026-10-28", image: "/payouts/khalid-al-mansoori.webp" },
-  { name: "Lukas Müller", country: "Germany", amount: 2415, date: "2026-10-25", image: "/payouts/lukas-muller.webp" },
-  { name: "Gabriel Silva", country: "Brazil", amount: 862, date: "2026-10-20", image: "/payouts/gabriel-silva.webp" },
-  { name: "Aarav Sharma", country: "India", amount: 1247, date: "2026-10-18", image: "/payouts/aarav-sharma.webp" },
-];
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const fmtDate = (iso: string) =>

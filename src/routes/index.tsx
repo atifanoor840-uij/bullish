@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Navbar, Hero, Stats } from "@/components/site/top";
+import { PayoutRow } from "@/components/site/payout-row";
 import { HowItWorks, Pricing } from "@/components/site/pricing";
 import { Comparison } from "@/components/site/comparison";
 import { Markets } from "@/components/site/markets";
@@ -63,6 +64,7 @@ function Index() {
       <Navbar />
       <main>
         <Hero />
+        <PayoutRow />
         <Pricing />
         <HowItWorks />
         <DashboardFeatures />
