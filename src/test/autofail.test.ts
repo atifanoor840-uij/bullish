@@ -150,12 +150,6 @@ describe("auto-pass on profit target", () => {
     expect(notifications).toEqual([]);
   });
 
-  it("waits for the minimum Winning Days on plans that require them", async () => {
-    const res = await decorateAndEnforce(account({ balance: 107000, equity: 107000 }), { ...order, status: "Active" });
-    expect(res.status).toBe("Active");
-    expect(updates).toEqual([]);
-  });
-
   it("passes only once when two requests race", async () => {
     const a = flex();
     await Promise.all([decorateAndEnforce(a, flexOrder), decorateAndEnforce(a, flexOrder)]);
@@ -165,6 +159,69 @@ describe("auto-pass on profit target", () => {
   it("never auto-passes a funded account", async () => {
     const res = await decorateAndEnforce(flex({ ...funded, status: "Funded" }), flexOrder);
     expect(res.status).toBe("Funded");
+  });
+});
+
+describe("profit target before minimum Winning Days", () => {
+  beforeEach(() => {
+    audits.length = 0;
+    rows.clear();
+    updates.length = 0;
+    notifications.length = 0;
+  });
+  // One closed trade per weekday, oldest first, ending on `day`.
+  const history = (profits: number[]) => {
+    const d = new Date(recent);
+    const dates: string[] = [];
+    while (dates.length < profits.length) {
+      if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dates.unshift(d.toISOString().slice(0, 10));
+      d.setUTCDate(d.getUTCDate() - 1);
+    }
+    return profits.map((net_profit, i) => ({ ticket: `T${i + 1}`, symbol: "EURUSD", volume: 1, open_time: `${dates[i]}T10:00:00Z`, close_time: `${dates[i]}T10:30:00Z`, net_profit }));
+  };
+  const run = (profits: number[], over: Partial<DBAccount> = {}, extra = {}) => {
+    const balance = 100000 + profits.reduce((x, p) => x + p, 0);
+    return decorateAndEnforce(account({ balance, equity: balance, statisticsPayload: { trades: history(profits), ...extra }, ...over }), { ...order, status: "Active" });
+  };
+
+  it("fails the account and names the trade that hit the target", async () => {
+    const res = await run([6500, 600]);
+    expect(res.status).toBe("Failed");
+    expect(res.breachReason).toContain("only 1 of 3");
+    expect(res.breachReason).toContain("#T1");
+    expect(notifications).toEqual(["Challenge failed"]);
+  });
+
+  it("still fails when the days are completed after the target was hit", async () => {
+    expect((await run([6500, 600, 600])).status).toBe("Failed");
+  });
+
+  it("still fails when profit later drops back below the target", async () => {
+    expect((await run([6500, -1000])).status).toBe("Failed");
+  });
+
+  it("passes when the target is hit on the last required Winning Day", async () => {
+    expect((await run([2000, 2000, 2500])).status).toBe("Passed");
+  });
+
+  it("leaves an account below its target alone", async () => {
+    expect((await run([5000])).status).toBe("Active");
+  });
+
+  it("applies to Phase 2", async () => {
+    expect((await run([5500], { phase: "Phase 2 (Verification)", profitTarget: 5000 })).status).toBe("Failed");
+  });
+
+  it("does not fail on an incomplete trade history", async () => {
+    const res = await run([600], { balance: 107000, equity: 107000 });
+    expect(res.status).toBe("Active");
+    expect(res.ruleChecks.find((c) => c.id === "early-profit-target")?.status).toBe("warning");
+  });
+
+  it("respects an admin waiver and passes once the days are done", async () => {
+    const waived = { _waivedBreaches: ["early-profit-target"] };
+    expect((await run([6500], {}, waived)).status).toBe("Active");
+    expect((await run([6500, 600, 600], {}, waived)).status).toBe("Passed");
   });
 });
 

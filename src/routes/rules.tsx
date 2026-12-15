@@ -114,7 +114,7 @@ function RulesPage() {
                       ["Trade Layering", "Funded & Instant: new trade may only open ≥ 10 minutes after previous trade's open. Instant: max 2 concurrent layers."],
                       ["1% Per-Trade Risk", "Funded & Instant: floating loss on any single open position must never exceed 1% of the initial account balance."],
                       ["Minimum Holding Time", "Funded stage only: every trade must be held for at least 3 minutes (180s) before closing. Hard breach if a closed trade is under 3 min. Does not apply in the Challenge phases."],
-                      ["Winning Days (≥0.5%)", "3 Winning Days for Challenge (Phase 1 & 2); 5 Winning Days before each payout for Funded & Instant."],
+                      ["Winning Days (≥0.5%)", "3 Winning Days for Challenge (Phase 1 & 2), completed no later than the day you reach the profit target; reaching the target earlier fails the account. 5 Winning Days before each payout for Funded & Instant."],
                       ["Expert Advisors & Bots", "Allowed if compliant with all risk rules. HFT bots, latency exploits, and tick scalping are prohibited."],
                     ].map(([title, desc]) => (
                       <div key={title} className="rounded-lg border border-border bg-surface-alt p-4">
@@ -139,6 +139,7 @@ function RulesPage() {
                     <li>Opening 3rd concurrent layer on Instant accounts, or opening new trades inside 10 minutes of previous open on Funded accounts.</li>
                     <li>Exceeding 1% floating loss on a single position on Funded and Instant accounts.</li>
                     <li>Holding overnight past 00:00 UTC or over the weekend without add-on on 1-Step, 2-Step, and Instant.</li>
+                    <li>Reaching the profit target before completing the minimum Winning Days on 1-Step and 2-Step challenges.</li>
                     <li>Inactivity: no executed trade for 30 consecutive calendar days.</li>
                     <li>Account sharing, pass services, commercial copiers, or opposite hedging between multiple accounts.</li>
                   </ul>

@@ -100,6 +100,33 @@ type RuleStatus = "passed" | "pending" | "warning" | "failed" | "manual";
 export type RuleCheck = { id: string; label: string; status: RuleStatus; info: string; trades?: BreachTrade[] };
 export type PayoutCheck = { id: string; label: string; ok: boolean; info: string };
 
+/**
+ * Replays the closed trades in order and returns the moment the profit target was reached before the
+ * required Winning Days were completed (the day the target is hit counts if it is already a Winning Day).
+ * Days completed afterwards don't undo it. `verified` is false when the trades don't add up to the
+ * account's profit: the feed is missing trades, so Winning Days may be missing too and nobody is failed on it.
+ */
+export function earlyTarget(
+  trades: Trade[],
+  o: { size: number; profit: number; target: number; minDays: number },
+): { days: number; trade: Trade | null; verified: boolean } | null {
+  const winAt = o.size * 0.005;
+  if (!(o.target > 0) || !(o.minDays > 0) || !(winAt > 0)) return null;
+  const closed = trades.filter((t) => t.closed).sort((a, b) => new Date(a.close_time).getTime() - new Date(b.close_time).getTime());
+  const gap = o.profit - closed.reduce((x, t) => x + t.profit, 0);
+  const verified = Math.abs(gap) < winAt;
+  const byDay = new Map<string, number>();
+  const wins = () => [...byDay.values()].filter((pl) => pl >= winAt).length;
+  let total = Math.min(0, gap); // costs the trades don't show: never count more profit than the balance has
+  for (const t of closed) {
+    const day = t.close_time.slice(0, 10);
+    byDay.set(day, (byDay.get(day) ?? 0) + t.profit);
+    total += t.profit;
+    if (verified && total >= o.target) return wins() < o.minDays ? { days: wins(), trade: t, verified } : null;
+  }
+  return o.profit >= o.target && wins() < o.minDays ? { days: wins(), trade: null, verified } : null;
+}
+
 /** Adds plan size, limits, usage and rule checks used by the dashboard objective cards. */
 export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
   const plan = order ? await orderPlan(order) : { model: modelOf(""), size: 0, planName: "" };
@@ -261,6 +288,21 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
     ruleChecks.push({
       id: "minimum-profitable-trading-days", label: "Winning Days (≥0.5%)", status: winningDays >= minDays ? "passed" : "pending",
       info: `${winningDays} of ${minDays} Winning Days achieved (requires ≥$${(size * 0.005).toFixed(0)} profit per UTC day)`,
+    });
+  }
+
+  // Challenge stages: reaching the profit target before the required Winning Days is a hard breach.
+  const early = acc.phase !== PHASE.FUNDED && acc.status !== "Funded" && acc.status !== "Passed"
+    ? earlyTarget(trades, { size, profit, target: acc.profitTarget, minDays })
+    : null;
+  if (early) {
+    ruleChecks.push({
+      id: "early-profit-target", label: "Profit Target Before Minimum Winning Days",
+      status: early.verified ? "failed" : "warning",
+      info: early.verified
+        ? `Profit target of $${acc.profitTarget.toFixed(2)} was reached with only ${early.days} of ${minDays} required Winning Days completed${early.trade ? ` — ${ticketList([early.trade])}` : ""}`
+        : `Profit target reached with ${early.days} of ${minDays} Winning Days on record, but the trade history is incomplete — to be reviewed by the risk team`,
+      ...(early.verified && early.trade ? { trades: breachTrades([early.trade]) } : {}),
     });
   }
 
