@@ -1,33 +1,9 @@
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Menu, X, Users, CircleDollarSign, Globe, MapPin } from "lucide-react";
 import { navLinks, stats } from "@/lib/site-data";
 import { paymentMethods } from "./payment-icons";
 import { Counter, CtaButton, Logo, Pill, Reveal } from "./primitives";
-import { propApi } from "@/lib/propApi";
-import { isLive, isPublic } from "@/lib/offers";
-
-type Promo = { bogo: string | undefined; off: number | undefined };
-let promoRequest: Promise<Promo | null> | null = null;
-
-/** Current public promo from live CRM offers/coupons (fetched once per page); null when there is none. */
-function usePromo() {
-  const [promo, setPromo] = useState<Promo | null>(null);
-  useEffect(() => {
-    promoRequest ??= Promise.all([
-      propApi.catalog.offers().then((r) => r.offers).catch(() => []),
-      propApi.catalog.coupons().then((r) => r.coupons ?? []).catch(() => []),
-    ]).then(([offers, coupons]) => {
-      const bogo = offers.find((o) => o.type === "bogo" && isLive(o) && isPublic(o));
-      const off = Math.max(0, ...coupons.filter((c) => c.status === "active" && !c.isExpired).map((c) => c.discountPercent));
-      if (!bogo && !off) return null;
-      const buy = bogo ? bogo.buyQuantity || 1 : 0;
-      return { bogo: bogo ? `Buy ${buy}, Get ${buy + (bogo.freeQuantity || 1)} Accounts` : undefined, off: off || undefined };
-    });
-    promoRequest.then(setPromo);
-  }, []);
-  return promo;
-}
+import { OfferCard, usePromo } from "./hero";
 
 /** Promo strip above the navbar; hidden when there is no live promo. */
 function OfferBar() {
@@ -39,10 +15,10 @@ function OfferBar() {
         {promo.bogo && (
           <>
             <span className="rounded-full bg-background px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">BOGO</span>
-            <span className="hidden sm:inline">{promo.bogo}</span>
+            <span className="hidden sm:inline">Buy {promo.bogo.buy}, get {promo.bogo.free} free</span>
           </>
         )}
-        {promo.off && <span className="rounded-full bg-loss px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">UP TO {promo.off}% OFF</span>}
+        {promo.coupon && <span className="rounded-full bg-loss px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">{promo.coupon.off}% OFF</span>}
         <span className="h-4 w-px bg-primary-foreground/30" />
         <a href="/pricing" className="inline-flex items-center gap-1 hover:underline">See plans <ArrowUpRight className="h-3.5 w-3.5" /></a>
       </div>
@@ -144,73 +120,25 @@ function ChristmasLights() {
 export function Hero() {
   const promo = usePromo();
   return (
-    <section className="hero-bg relative overflow-hidden pt-44 pb-24 md:pt-52 md:pb-32">
-      {/* Diagonal light beams (top-right) */}
-      <div className="hero-beams pointer-events-none absolute inset-0" />
-      {/* Dotted world-map style backdrop */}
-      <div className="dot-map pointer-events-none absolute inset-x-0 top-1/3 bottom-0" />
-      <div className="gold-glow pointer-events-none absolute top-0 left-1/2 h-[420px] w-[800px] -translate-x-1/2 opacity-20" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-background" />
-      {/* Christmas: festive red/green glow, hanging lights and falling snow */}
+    <section className="hero-bg relative overflow-hidden pt-44 pb-10 md:pt-52 md:pb-14">
       <div className="xmas-glow pointer-events-none absolute inset-0" />
       <ChristmasLights />
       <Snowfall />
-
-      {/* Floating crystal candles on the sides */}
-      <motion.img
-        src="/hero-candle.webp"
-        alt=""
-        aria-hidden
-        className="candle-glow pointer-events-none absolute top-20 -left-10 w-32 select-none opacity-60 sm:w-40 md:top-24 md:left-0 md:w-52 md:opacity-100 lg:left-6 lg:w-64"
-        initial={{ opacity: 0, x: -40, rotate: -8 }}
-        animate={{ opacity: 1, x: 0, rotate: -8, y: [0, -18, 0] }}
-        transition={{ opacity: { duration: 0.8 }, x: { duration: 0.8 }, y: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
-      />
-      <motion.img
-        src="/hero-candle.webp"
-        alt=""
-        aria-hidden
-        className="candle-glow pointer-events-none absolute -right-8 bottom-10 w-24 select-none opacity-60 sm:w-32 md:right-4 md:bottom-16 md:w-40 md:opacity-100 lg:right-10 lg:w-48"
-        initial={{ opacity: 0, x: 40, rotate: 6 }}
-        animate={{ opacity: 1, x: 0, rotate: 6, y: [0, 14, 0] }}
-        transition={{ opacity: { duration: 0.8, delay: 0.2 }, x: { duration: 0.8, delay: 0.2 }, y: { duration: 7, repeat: Infinity, ease: "easeInOut" } }}
-      />
-
       <div className="relative mx-auto max-w-5xl px-5 text-center">
-        {promo && (
-          <Reveal>
-            <a href="#challenges" className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 py-1 pr-3 pl-1 text-sm font-medium text-foreground backdrop-blur transition hover:border-primary/60">
-              {promo.bogo && <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary-foreground">BOGO</span>}
-              {promo.bogo ?? `Up to ${promo.off}% off all plans`}
-              <ArrowUpRight className="h-3.5 w-3.5 text-primary" />
+        <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-7xl">
+          Prove your skills. Trade with clear rules.
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base text-balance text-muted-foreground md:text-xl">
+          Simulated trading challenges with up to <span className="font-semibold text-foreground">$200K</span> virtual capital and no time limit.
+        </p>
+        {/* Fixed minimum height: the offer loads after first paint and must not push the page down. */}
+        <div className="mt-10 min-h-[19rem] sm:min-h-[14rem]">
+          {promo ? <OfferCard promo={promo} /> : (
+            <a href="#challenges" className="inline-flex items-center gap-2 rounded-xl bg-gold px-7 py-3.5 font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
+              Choose your challenge<ArrowRight className="h-4 w-4" />
             </a>
-          </Reveal>
-        )}
-        <Reveal delay={0.05}>
-          <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1.5 text-sm font-semibold text-red-200 backdrop-blur">
-            <span aria-hidden>🎄</span> Merry Christmas from Bullish4ex <span aria-hidden>🎅</span>
-          </p>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <h1 className="text-silver mt-6 text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
-            Prove Your Skills.<br />
-            Trade with Clear Rules.
-          </h1>
-        </Reveal>
-        <Reveal delay={0.2}>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl">
-            Improve your trading skills on our simulated platform. No time limits. Up to $200K virtual capital.
-          </p>
-        </Reveal>
-        <Reveal delay={0.3} className="mt-10 flex flex-wrap items-center justify-center gap-6">
-          <a href="#challenges" className="group inline-flex items-center gap-4 rounded-full bg-gold py-2 pr-2 pl-7 font-semibold text-primary-foreground shadow-gold transition hover:scale-[1.03]">
-            Start Evaluation
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-background text-primary transition group-hover:rotate-45">
-              <ArrowRight className="h-4 w-4 -rotate-45" />
-            </span>
-          </a>
-          <p className="text-sm text-muted-foreground"><span className="font-bold text-foreground">10K+</span> Active Users</p>
-        </Reveal>
+          )}
+        </div>
       </div>
     </section>
   );

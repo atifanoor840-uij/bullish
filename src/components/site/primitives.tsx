@@ -102,16 +102,16 @@ export function SantaHat({ className = "" }: { className?: string }) {
   );
 }
 
-export function Logo({ href = "/", markOnly = false }: { href?: string; markOnly?: boolean }) {
+export function Logo({ href = "/", markOnly = false, tone = "brand" }: { href?: string; markOnly?: boolean; /** `light`: all white, for the blue gradient panel. */ tone?: "brand" | "light" }) {
   return (
     <a href={href} className="flex items-center gap-2.5" aria-label="Bullish 4ex home">
       <span className="relative inline-flex">
-        <LogoMark />
+        <LogoMark {...(tone === "light" ? { className: "h-9 w-auto [filter:brightness(0)_invert(1)]!" } : {})} />
         <SantaHat className="absolute -top-3 -left-1.5 w-7 -rotate-[18deg]" />
       </span>
       {!markOnly && (
-        <span className="font-display text-lg font-extrabold tracking-tight">
-          BULLISH<span className="text-primary">4</span>EX
+        <span className={`font-display text-lg font-extrabold tracking-tight ${tone === "light" ? "text-white" : ""}`}>
+          BULLISH<span className={tone === "light" ? "" : "text-primary"}>4</span>EX
         </span>
       )}
     </a>

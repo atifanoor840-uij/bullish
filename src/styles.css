@@ -319,3 +319,6 @@
 @media (prefers-reduced-motion: reduce) {
   .snowflake, .xmas-bulb { animation: none; }
 }
+
+/* The chat widget injects its own "FAQ" link into the portal navbar, where it overflows the screen. */
+.portal-bg [data-zentry-nav] { display: none !important; }

@@ -9,6 +9,7 @@ import { Button } from "@/components/portal/ui";
 import { OffersTicker, TICKER_HEIGHT, useTickerData } from "@/components/portal/OffersTicker";
 import { propApi, isUnauthorized, type User } from "@/lib/propApi";
 import { clearImpersonation, exitImpersonation, getImpersonation, type Impersonation } from "@/lib/impersonation";
+import { useHideChatOffer } from "@/hooks/use-hide-chat-offer";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -57,6 +58,7 @@ const bottomNav: NavItem[] = [
 ];
 
 function DashboardLayout() {
+  useHideChatOffer(true);
   const [user, setUser] = useState<User | null>(null);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");

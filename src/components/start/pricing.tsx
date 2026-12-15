@@ -98,7 +98,7 @@ export function StartPricing() {
 
   // Same rules as the main pricing section: coupons never apply to the Flex initial price.
   const off = coupon && activeType !== "Flex" ? coupon.discountPercent : 0;
-  const feeOf = (p: number) => (off ? Math.round(p * (1 - off / 100)) : p);
+  const feeOf = (p: number) => (off ? Math.ceil(p - p * (off / 100)) : p);
   const fee = plan && feeOf(plan.price);
   const bogoAt = (s: number) => bogoFor(catalog?.offers ?? [], MODEL_OF[activeType], s)[0];
   const bogo = bogoAt(activeSize);

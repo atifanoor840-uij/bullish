@@ -105,7 +105,7 @@ export const compareTypes: { label: string; values: Record<PlanType, string | bo
   { label: "Profit split", values: { "1-Step": "70% up to 100%", "2-Step": "70% up to 100%", "Instant": "70% up to 100%", Flex: "85% (90% w/ add-on)" } },
   { label: "News trading", values: { "1-Step": "Free in challenge; ±5m on performance stage", "2-Step": "Free in challenge; ±5m on performance stage", "Instant": "10-min window (±5m)", Flex: "Free in challenge; ±5m on performance stage" } },
   { label: "Refundable fee", values: { "1-Step": true, "2-Step": true, "Instant": false, Flex: false } },
-  { label: "Scaling plan (+25% every 4 payouts)", values: { "1-Step": true, "2-Step": true, "Instant": true, Flex: true } },
+  { label: "Scaling plan (+25% every 4 payouts)", values: { "1-Step": true, "2-Step": true, "Instant": true, Flex: false } },
 ];
 
 export const scaling = [

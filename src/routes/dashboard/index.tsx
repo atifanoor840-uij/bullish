@@ -22,9 +22,9 @@ function AccountsOverview() {
       propApi.orders.list(),
       propApi.catalog.retryEligibility().catch(() => ({ eligibility: [] as Retry[] })),
       propApi.payouts.list().catch(() => ({ payouts: [] })),
-      propApi.catalog.accountOffers().catch(() => ({ offers: [], tags: {} })),
+      propApi.catalog.accountOffers().catch(() => ({ tags: {} })),
     ]);
-    return { accounts: accounts.accounts, orders: orders.orders, retry: retry.eligibility as Retry[], payouts: payouts.payouts, offers: offers.offers as { id: string; name: string; description?: string; summary?: string }[], tags: offers.tags as Record<string, OfferTag[]> };
+    return { accounts: accounts.accounts, orders: orders.orders, retry: retry.eligibility as Retry[], payouts: payouts.payouts, tags: offers.tags as Record<string, OfferTag[]> };
   });
   const [filter, setFilter] = useState<Filter>("all");
   const navigate = useNavigate();
@@ -42,6 +42,7 @@ function AccountsOverview() {
     [data],
   );
   const unpaid = (data?.orders ?? []).filter((o) => o.status === "Pending");
+  const latestUnpaid = unpaid[0]; // the API returns newest first
   const shown = filter === "all" ? accounts : accounts.filter((a) => a.status === filter);
 
   const funded = accounts.filter((a) => a.status === "Funded");
@@ -60,7 +61,7 @@ function AccountsOverview() {
         actions={
           <>
             <Button variant="ghost" onClick={reload} aria-label="Refresh"><RefreshCw className="h-4 w-4" />Refresh</Button>
-            <Button variant="primary" href="/dashboard/new-challenge"><PlusCircle className="h-4 w-4" />Start Challenge</Button>
+            <Button variant="primary" href="/dashboard/new-challenge" className="md:hidden"><PlusCircle className="h-4 w-4" />Start Challenge</Button>
           </>
         }
       />
@@ -77,29 +78,14 @@ function AccountsOverview() {
         <StatCard label="Total paid out" value={money(paidOut)} icon={<Wallet className="h-4 w-4" />} sub="Your share of approved payouts" />
       </div>
 
-      {!!data?.offers.length && (
-        <Link to="/dashboard/offers" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/[0.12] to-transparent px-4 py-3 text-sm transition hover:border-primary/60">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-primary-foreground"><Gift className="h-4 w-4" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="font-semibold">{data.offers[0]!.name}</span>
-            <span className="text-muted-foreground"> · {data.offers[0]!.description || data.offers[0]!.summary}</span>
-            {data.offers.length > 1 && <span className="text-muted-foreground"> · +{data.offers.length - 1} more</span>}
+      {latestUnpaid && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-sm">
+          <Clock className="h-4 w-4 text-amber-500" />
+          <span className="flex-1">
+            <span className="font-semibold">{latestUnpaid.planName || latestUnpaid.planId}</span> · {money(latestUnpaid.amountPaid)} <span className="text-muted-foreground">· awaiting payment since {fmtDate(latestUnpaid.createdAt)}</span>
           </span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-primary">View offers<ArrowRight className="h-3.5 w-3.5" /></span>
-        </Link>
-      )}
-
-      {unpaid.length > 0 && (
-        <div className="mb-6 space-y-2">
-          {unpaid.map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-sm">
-              <Clock className="h-4 w-4 text-amber-500" />
-              <span className="flex-1">
-                <span className="font-semibold">{o.planName || o.planId}</span> · {money(o.amountPaid)} <span className="text-muted-foreground">· awaiting payment since {fmtDate(o.createdAt)}</span>
-              </span>
-              <Button size="sm" variant="primary" href={`/dashboard/orders?pay=${encodeURIComponent(o.id)}`}>Complete payment</Button>
-            </div>
-          ))}
+          {unpaid.length > 1 && <Link to="/dashboard/orders" className="text-xs font-semibold text-muted-foreground transition hover:text-foreground">+{unpaid.length - 1} more unpaid</Link>}
+          <Button size="sm" variant="primary" href={`/dashboard/orders?pay=${encodeURIComponent(latestUnpaid.id)}`}>Complete payment</Button>
         </div>
       )}
 

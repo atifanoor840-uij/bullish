@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ComboOfferPopup } from "@/components/site/combo-offer-popup";
 import { StartHero, StartNav } from "@/components/start/hero";
 import { StartPricing } from "@/components/start/pricing";
 import {
@@ -58,7 +57,6 @@ function StartPage() {
         <StartCta />
       </main>
       <StartFooter />
-      <ComboOfferPopup />
     </div>
   );
 }

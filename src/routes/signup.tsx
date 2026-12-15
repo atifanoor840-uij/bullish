@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Eye, EyeOff, Lock, Mail, User, ArrowRight, AlertCircle } from "lucide-react";
-import { Logo } from "@/components/site/primitives";
+import { Lock, Mail, User } from "lucide-react";
 import { propApi } from "@/lib/propApi";
 import { trackPixel } from "@/lib/metaPixel";
-import { redirectToCheckoutOrNext, safeNext as toSafeNext } from "@/lib/checkoutRedirect";
+import { redirectAfterAuth, safeNext as toSafeNext } from "@/lib/checkoutRedirect";
 import { CountrySelect } from "@/components/site/country-select";
-import { AuthTabs } from "@/components/site/auth-tabs";
+import { AuthError, AuthField, AuthLayout, AuthSubmit } from "@/components/site/auth-layout";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -32,7 +30,6 @@ export const Route = createFileRoute("/signup")({
 });
 
 function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,8 +48,8 @@ function SignupPage() {
       // Only allow internal dashboard paths (e.g. the plan picked on the pricing page)
       const safeNext = toSafeNext(params.get("next"));
       setNext(safeNext);
-      // Already signed in? Skip signup and continue straight to checkout or the target page.
-      propApi.auth.me().then(() => redirectToCheckoutOrNext(safeNext)).catch(() => {});
+      // Already signed in? Skip signup and continue straight to the target page.
+      propApi.auth.me().then(() => redirectAfterAuth(safeNext)).catch(() => {});
       const ref = params.get("ref");
       const collab = params.get("collab");
       if (ref) setRefCode(ref);
@@ -97,10 +94,10 @@ function SignupPage() {
         currency: "USD",
       });
 
-      // Auto login right after signup and redirect directly to checkout
+      // Auto login right after signup and open the target page
       try {
         await propApi.auth.signin(email.trim().toLowerCase(), password);
-        await redirectToCheckoutOrNext(next);
+        redirectAfterAuth(next);
       } catch {
         window.location.href = `/login?next=${encodeURIComponent(next)}`;
       }
@@ -111,134 +108,29 @@ function SignupPage() {
     }
   };
 
+  const ordering = /[?&](plan|combo)=/.test(next);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 sm:p-8"
-      >
+    <AuthLayout title="Create your account" subtitle="It takes less than a minute." ordering={ordering}>
+      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        <AuthError>{errorMsg}</AuthError>
+        <AuthField id="name" label="Full name" icon={<User />} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Enter your full name" />
+        <AuthField id="email" label="Email" icon={<Mail />} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" />
         <div>
-          <div className="text-center">
-            <div className="mb-6 flex justify-center">
-              <Logo />
-            </div>
-            <h1 className="text-silver font-display text-2xl font-bold tracking-tight">
-              Create account
-            </h1>
-          </div>
-
-          <AuthTabs active="signup" next={next} />
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-            {errorMsg && (
-              <div className="flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-foreground/80">Full name</label>
-              <div className="relative mt-1">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                  <User className="h-4 w-4" />
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Alexander Vance"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pr-4 pl-10 text-sm text-foreground placeholder:text-muted-foreground/50 transition focus:border-primary focus:bg-white/[0.05] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground/80">Email address</label>
-              <div className="relative mt-1">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                </span>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="trader@bullish4ex.com"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pr-4 pl-10 text-sm text-foreground placeholder:text-muted-foreground/50 transition focus:border-primary focus:bg-white/[0.05] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground/80">Country of residence</label>
-              <div className="relative mt-1">
-                <CountrySelect value={country} onChange={setCountry} />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground/80">Password</label>
-              <div className="relative mt-1">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                  <Lock className="h-4 w-4" />
-                </span>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-2.5 pr-10 pl-10 text-sm text-foreground placeholder:text-muted-foreground/50 transition focus:border-primary focus:bg-white/[0.05] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-muted-foreground transition hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <label className="flex cursor-pointer items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  required
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-primary"
-                />
-                <span className="text-[11px] leading-relaxed text-muted-foreground">
-                  I agree to the{" "}
-                  <a href="#" className="text-primary hover:underline">Terms of Service</a>,{" "}
-                  <a href="#" className="text-primary hover:underline">Risk Disclosure</a> and acknowledge simulated trading rules.
-                </span>
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading || !agreed}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
-            >
-              {isLoading ? "Creating Account..." : "Create Account & Continue"}
-              {!isLoading && <ArrowRight className="h-4 w-4" />}
-            </button>
-          </form>
-
-          {/* Switch to login */}
-          <div className="mt-6 border-t border-white/[0.06] pt-4 text-center text-xs text-muted-foreground">
-            Already have an account?{" "}
-            <Link to="/login" search={(next !== "/dashboard" ? { next } : {}) as never} className="font-semibold text-primary transition hover:underline">
-              Sign In
-            </Link>
-          </div>
+          <p className="mb-1.5 text-[13px] font-medium">Country</p>
+          <CountrySelect value={country} onChange={setCountry} />
         </div>
-      </motion.div>
-    </div>
+        <AuthField id="password" label="Password" icon={<Lock />} type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
+        <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
+          <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />
+          <span>I agree to the <a href="/rules" target="_blank" rel="noreferrer" className="text-primary hover:underline">Terms and Risk Disclosure</a> and understand that trading is simulated.</span>
+        </label>
+        <AuthSubmit busy={isLoading}>{isLoading ? "Creating account…" : ordering ? "Create account and continue" : "Create account"}</AuthSubmit>
+      </form>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link to="/login" search={(next !== "/dashboard" ? { next } : {}) as never} className="font-semibold text-primary hover:underline">Sign in</Link>
+      </p>
+    </AuthLayout>
   );
 }

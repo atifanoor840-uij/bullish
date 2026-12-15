@@ -3,9 +3,9 @@ import { Navbar, Hero, Stats } from "@/components/site/top";
 import { HowItWorks, Pricing } from "@/components/site/pricing";
 import { Comparison } from "@/components/site/comparison";
 import { Markets } from "@/components/site/markets";
+import { ComparePrograms, DashboardFeatures, Rewards, ScalingPlan, SupportSection } from "@/components/site/sections";
 import { FaqSection, FinalCta, Footer } from "@/components/site/bottom";
 
-import { ComboOfferPopup } from "@/components/site/combo-offer-popup";
 import { faqs } from "@/lib/site-data";
 
 export const Route = createFileRoute("/")({
@@ -63,17 +63,20 @@ function Index() {
       <Navbar />
       <main>
         <Hero />
-
-        <Stats />
-        <HowItWorks />
         <Pricing />
+        <HowItWorks />
+        <DashboardFeatures />
+        <Rewards />
+        <ScalingPlan />
+        <ComparePrograms />
+        <Stats />
         <Markets />
         <Comparison />
         <FaqSection />
+        <SupportSection />
         <FinalCta />
       </main>
       <Footer />
-      <ComboOfferPopup />
     </div>
   );
 }
