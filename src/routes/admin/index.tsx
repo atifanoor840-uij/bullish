@@ -33,6 +33,8 @@ function Overview() {
   });
   const rev30 = last30.reduce((s, d) => s + d.value, 0);
   const paidOut = data.payouts.filter((p) => p.status === "paid").reduce((s, p) => s + num(p.amount), 0);
+  const newUsers30 = data.users.filter((u) => u.createdAt && Date.now() - new Date(u.createdAt).getTime() <= 30 * 864e5).length;
+  const pendingOrders = data.orders.filter((o) => o.status === "Pending").length;
   const funded = data.accounts.filter((a) => a.status === "Funded").length;
   const active = data.accounts.filter((a) => a.status === "Active").length;
   const passRate = data.accounts.length ? (data.accounts.filter((a) => a.status !== "Failed" && a.status !== "Active").length / data.accounts.length) * 100 : 0;
@@ -49,11 +51,13 @@ function Overview() {
     <>
       <PageHeader title="Overview" subtitle="How the firm is doing, and what needs your attention." actions={<Button variant="ghost" onClick={reload}><RefreshCw className="h-4 w-4" />Refresh</Button>} />
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard highlight label="Total revenue" value={money(revenue, 0)} icon={<DollarSign className="h-4 w-4" />} sub={`${money(rev30, 0)} in the last 30 days`} />
-        <StatCard label="Paid orders" value={paidOrders.length} icon={<ShoppingBag className="h-4 w-4" />} sub={`${data.orders.length} orders in total`} />
+        <StatCard label="Total users" value={data.users.length} icon={<Users className="h-4 w-4" />} sub={`${newUsers30} joined in the last 30 days`} />
+        <StatCard label="Total orders" value={data.orders.length} icon={<ShoppingBag className="h-4 w-4" />} sub={`${paidOrders.length} paid · ${pendingOrders} pending`} />
+        <StatCard label="Paid orders" value={paidOrders.length} icon={<ShoppingBag className="h-4 w-4" />} sub={`${data.orders.length ? ((paidOrders.length / data.orders.length) * 100).toFixed(0) : 0}% of all orders`} />
         <StatCard label="Accounts" value={data.accounts.length} icon={<Layers className="h-4 w-4" />} sub={`${active} in evaluation · ${funded} funded · ${passRate.toFixed(0)}% pass`} />
-        <StatCard label="Paid to traders" value={money(paidOut, 0)} icon={<Wallet className="h-4 w-4" />} sub={`${data.users.length} registered users`} />
+        <StatCard label="Paid to traders" value={money(paidOut, 0)} icon={<Wallet className="h-4 w-4" />} sub={`${data.payouts.filter((p) => p.status === "paid").length} payouts paid`} />
       </div>
 
       <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
