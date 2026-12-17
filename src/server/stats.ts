@@ -44,10 +44,19 @@ export function tradesOf(payload: any): Trade[] {
   }));
 }
 
+async function isFlexAccount(acc: DBAccount) {
+  const order = acc.orderId ? await db.one<DBOrder>("orders", { id: eq(acc.orderId) }) : null;
+  return order ? (await orderPlan(order)).model === "Flex" : false;
+}
+
 /** Pulls fresh statistics when stale (or forced) and stores balance/equity/P&L on the account. */
 export async function refreshStats(acc: DBAccount, force = false): Promise<{ account: DBAccount; error?: string }> {
   const statsId = acc.externalStatisticsId || acc.statisticsApiId;
   if (!statsId || acc.deliveryStatus !== "delivered") return { account: acc };
+  // A passed Flex account is frozen: its numbers stay as they were when it passed.
+  if (acc.status === "Passed" && (await isFlexAccount(acc))) {
+    return force ? { account: acc, error: "This Flex account has passed — statistics are no longer synced." } : { account: acc };
+  }
   const prev = (acc.statisticsPayload ?? {}) as any;
   const lastAttempt = new Date(prev?._statsSync?.lastAttemptAt ?? 0).getTime();
   const lastOk = new Date(acc.statisticsUpdatedAt ?? 0).getTime();
@@ -377,11 +386,12 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
   }
 
   // Breaches an admin waived when reinstating the account stay visible but no longer count as failed.
+  // A Passed account (e.g. marked Passed by an admin) never shows a failed rule.
   const waived = (payload._waivedBreaches as string[] | undefined) ?? [];
   for (const c of ruleChecks) {
-    if (c.status === "failed" && waived.includes(c.id)) {
+    if (c.status === "failed" && (waived.includes(c.id) || acc.status === "Passed")) {
       c.status = "warning";
-      c.info = `${c.info} (waived by the risk team)`;
+      c.info = `${c.info} (${acc.status === "Passed" && !waived.includes(c.id) ? "overridden — account passed by the risk team" : "waived by the risk team"})`;
     }
   }
 

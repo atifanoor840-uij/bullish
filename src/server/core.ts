@@ -162,6 +162,19 @@ export async function flexActivationFee(order: Pick<DBOrder, "planId">) {
   return Math.ceil(Math.max(0, real - initial) * (1 - FLEX_ACTIVATION_DISCOUNT / 100));
 }
 
+/** The pending activation-fee order of a passed Flex account: reuses an open one, otherwise creates it. */
+export async function ensureActivationOrder(acc: DBAccount, order: DBOrder): Promise<DBOrder | null> {
+  const open = await db.select<DBOrder>("orders", { id: `like.${ACTIVATION_PREFIX}${acc.id}-*`, status: eq("Pending") }, { order: "createdAt.desc" });
+  if (open[0]) return open[0];
+  const now = new Date().toISOString();
+  const [activation] = await db.insert<DBOrder>("orders", {
+    id: activationOrderId(acc.id), userId: acc.userId, planId: order.planId, couponUsed: "", amountPaid: await flexActivationFee(order), paymentMethod: "Crypto",
+    status: "Pending", gatewayRef: `platform=${acc.platform || "MT5"}`, createdAt: now, updatedAt: now, referralBalanceApplied: 0,
+    weekendHoldingAddon: !!order.weekendHoldingAddon, legacyRules: !!order.legacyRules,
+  });
+  return activation ?? null;
+}
+
 export async function userMap(ids: string[]) {
   const unique = [...new Set(ids.filter(Boolean))];
   const map = new Map<string, DBUser>();
@@ -389,11 +402,15 @@ export async function createNextStage(account: DBAccount, order: DBOrder, opts: 
   if (existing) return existing;
   // Flex: every passed account (bought or free BOGO) pays its own activation fee before the funded account is created.
   if (model === "Flex" && next === PHASE.FUNDED && !opts.activationPaid) {
-    const fee = await flexActivationFee(order);
+    const activation = await ensureActivationOrder(account, order);
+    const fee = activation?.amountPaid ?? (await flexActivationFee(order));
+    const site = (env.appUrl || "https://www.bullish4ex.site").replace(/\/$/, "");
+    const payUrl = activation ? `${site}/dashboard/orders?pay=${encodeURIComponent(activation.id)}` : `${site}/dashboard/accounts/${encodeURIComponent(account.id)}`;
     await notify(
       order.userId, "Flex challenge passed",
       `Congratulations, account #${account.id} passed. Pay the $${fee} activation fee for this account to receive your funded account.`,
-      "success", "email",
+      "success", "email", undefined,
+      { cta: { label: `Pay $${fee} activation fee`, url: payUrl }, details: [["Account", `#${account.id}`], ["Activation fee", `$${fee}`]] },
     );
     return null;
   }

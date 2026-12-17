@@ -1,6 +1,6 @@
 import { db, eq, inList } from "../db";
 import {
-  PENDING_SERVER, PHASE, accountsOfOrder, activationOrderId, audit, createNextStage, credentialsMessage, credentialsTaken, flexActivationFee, notify, orderPlan,
+  PENDING_SERVER, PHASE, accountsOfOrder, audit, createNextStage, credentialsMessage, credentialsTaken, ensureActivationOrder, notify, orderPlan,
   orderStatusForPhase, releaseInventory, stagesFor, userMap,
 } from "../core";
 import { HttpError, body, isAdmin, numv, query, requireAdmin, requireUser, str, type Ctx } from "../http";
@@ -173,6 +173,10 @@ export async function saveAccount(ctx: Ctx) {
       await db.update("orders", { id: eq(order.id) }, { status: orderStatusForPhase(account.phase), updatedAt: now });
     }
     if (status === "Passed") {
+      // Manual pass by an admin: no breach is kept or shown on this account anymore.
+      const cur = await db.one<DBAccount>("trading_accounts", { id: eq(id) });
+      const { breachReason: _r, ruleBreach: _b, ...rest } = ((cur?.statisticsPayload as Record<string, unknown>) ?? {});
+      [account] = (await db.update<DBAccount>("trading_accounts", { id: eq(id) }, { statisticsPayload: { ...rest, _manualPass: { by: admin.id, at: now } } })) as [DBAccount];
       await createNextStage(account, order);
       await issuePassCertificate(account, order);
     }
@@ -222,18 +226,8 @@ export async function requestNext(ctx: Ctx) {
   if ((await accountsOfOrder(order.id)).some((a) => a.phase === nextPhase)) throw new HttpError(400, "The next stage was already requested.");
   if (model === "Flex" && nextPhase === PHASE.FUNDED) {
     // Each passed Flex account pays its own activation fee (a BOGO pair = two separate payments).
-    const fee = await flexActivationFee(order);
-    const open = await db.select<DBOrder>("orders", { id: `like.ord-act-${acc.id}-*`, status: eq("Pending") }, { order: "createdAt.desc" });
-    let activation = open[0];
-    if (!activation) {
-      const now = new Date().toISOString();
-      [activation] = await db.insert<DBOrder>("orders", {
-        id: activationOrderId(acc.id), userId: user.id, planId: order.planId, couponUsed: "", amountPaid: fee, paymentMethod: "Crypto",
-        status: "Pending", gatewayRef: `platform=${acc.platform || "MT5"}`, createdAt: now, updatedAt: now, referralBalanceApplied: 0,
-        weekendHoldingAddon: !!order.weekendHoldingAddon, legacyRules: !!order.legacyRules,
-      });
-      if (!activation) throw new HttpError(500, "Could not create the activation payment.");
-    }
+    const activation = await ensureActivationOrder(acc, order);
+    if (!activation) throw new HttpError(500, "Could not create the activation payment.");
     return {
       message: `Pay the $${activation.amountPaid} activation fee for account #${acc.id} to receive your funded account.`,
       accountId: acc.id, activationOrderId: activation.id, amount: activation.amountPaid, requiresPayment: true,

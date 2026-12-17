@@ -149,6 +149,8 @@ export function breachedRules(a: TradingAccount): { id: string; label?: string; 
 
 /** A breached hard rule fails the account, even before an admin closes it. */
 export function isBreached(a: TradingAccount): boolean {
+  // Passed (auto or marked by an admin) always wins over rule checks.
+  if (a.status === "Passed") return false;
   return a.status === "Failed" || breachedRules(a).length > 0;
 }
 

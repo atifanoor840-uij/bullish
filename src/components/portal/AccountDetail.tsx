@@ -104,11 +104,28 @@ export function AccountDetail({ accountId, backHref = "/dashboard", admin = fals
         <Button
           size="sm"
           busy={busy === "graph"}
-          disabled={!(a.externalStatisticsId || a["statisticsApiId"])}
-          title={!(a.externalStatisticsId || a["statisticsApiId"]) ? "Add a Statistics ID to this account first" : "Pull fresh trades, balance and equity from the statistics feed"}
+          disabled={!(a.externalStatisticsId || a["statisticsApiId"]) || (info.model === "Flex" && a.status === "Passed")}
+          title={info.model === "Flex" && a.status === "Passed" ? "This Flex account has passed — statistics are no longer synced" : !(a.externalStatisticsId || a["statisticsApiId"]) ? "Add a Statistics ID to this account first" : "Pull fresh trades, balance and equity from the statistics feed"}
           onClick={async () => (await run("graph", () => propApi.accounts.refreshStats(a.id), "Graph updated with the latest statistics.")) && reload()}
         >
           <RefreshCw className="size-4" />Update graph
+        </Button>
+      )}
+      {admin && !pending && (a.status === "Active" || a.status === "Failed") && !info.isFunded && (
+        <Button
+          size="sm"
+          variant="primary"
+          busy={busy === "pass"}
+          title="Mark this account Passed: creates the next stage (or the Flex activation fee) and the certificate. Failed rules are no longer shown."
+          onClick={async () => {
+            if (!window.confirm(`Mark account ${a.login || a.id} as Passed (${info.phase})? The next stage and certificate are created and the trader is notified.`)) return;
+            const ok = await run("pass", () => propApi.accounts.save({
+              id: a.id, platform: a.platform, login: a.login, passwordMaster: a.passwordMaster, server: a.server, status: "Passed",
+            }), "Account marked as Passed.");
+            if (ok) reload();
+          }}
+        >
+          <Trophy className="size-4" />Mark as Passed
         </Button>
       )}
       {admin && a.status === "Failed" && (
@@ -200,7 +217,9 @@ export function AccountDetail({ accountId, backHref = "/dashboard", admin = fals
                 <p className="text-lg font-bold">Congratulations! {admin ? "This account has" : "Your account has"} passed {info.phase}</p>
                 <p className="mt-0.5 text-sm text-profit/90">
                   {admin
-                    ? `Profit target reached with all rules met (${signed(info.profit)}).`
+                    ? a.statisticsPayload?._manualPass
+                      ? `Marked as Passed by the risk team (${signed(info.profit)}).`
+                      : `Profit target reached with all rules met (${signed(info.profit)}).`
                     : info.model === "Flex"
                       ? `You reached the profit target (${signed(info.profit)}). Pay the activation fee to receive your funded account.`
                       : `You reached the profit target (${signed(info.profit)}). Your next stage account will be prepared.`}
@@ -349,8 +368,9 @@ function Overview({ account: a, info, trades, days, onRefresh, refreshing }: { a
       status: "pending",
       info: `Must execute at least 1 trade every 30 consecutive calendar days. ${NOT_SYNCED}`,
     });
-    return items;
-  }, [checks, info, trades, profitableDays, a.weekendHoldingAddon]);
+    // A Passed account never shows a failed rule.
+    return a.status === "Passed" ? items.map((c) => (c.status === "failed" ? { ...c, status: "warning" as const } : c)) : items;
+  }, [checks, info, trades, profitableDays, a.weekendHoldingAddon, a.status]);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
