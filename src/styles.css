@@ -1,6 +1,10 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./styles/blue-theme.css";
+@import "./styles/portal.css";
+@import "./styles/auth.css";
+@import "./components/landing/every-trade.css";
 
 @custom-variant dark (&:is(.dark *));
 

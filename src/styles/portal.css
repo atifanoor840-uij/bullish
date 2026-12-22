@@ -1,0 +1,53 @@
+/* Trader dashboard and admin CRM in the light blue theme. */
+body:has(.portal-app) { background: #e6eefb; }
+.portal-app .portal-bg { background: var(--bezel); }
+.portal-app .shell-bar { background: var(--bezel); border-color: transparent; }
+
+/* Sidebar and page: rounded panels on the bezel, like the landing sections. */
+.portal-app .shell-side { border: 0; background: var(--card); }
+.portal-app .shell-main { background: var(--bezel); }
+/* Square on phones: Chrome paints the rounded corners of this full-width scroller black. */
+.portal-app .shell-page { border-radius: 0; background: var(--background); }
+@media (min-width: 1280px) {
+  .portal-app .shell-aside { padding-left: 16px; padding-bottom: 16px; }
+  .portal-app .shell-aside:not(.w-16) { width: 256px; }
+  .portal-app .shell-aside.w-16 { width: 80px; }
+  .portal-app .shell-side { border-radius: 28px; }
+  .portal-app .shell-main { padding-bottom: 16px; }
+  .portal-app .shell-page { margin-inline: 16px; border-radius: 28px; }
+}
+.portal-app .shell-link { border-radius: 999px; }
+.portal-app .shell-link:not(.size-9) { height: 38px; padding-inline: 13px; }
+.portal-app .shell-link[data-on] { background: var(--pill); color: #fff; }
+
+/* Titles, buttons and tabs */
+.portal-app .page-title { font-size: clamp(28px, 3vw, 40px); line-height: 1; font-weight: 720; letter-spacing: -0.035em; text-transform: uppercase; }
+.portal-app .portal-btn { border-radius: 999px; font-weight: 560; }
+.portal-app .portal-btn.bg-gold:hover { filter: none; background-image: none; background-color: var(--brand); }
+.portal-app .portal-tab { border-radius: 999px; }
+.portal-app .portal-tab[aria-selected="true"] { border-color: transparent; background: var(--pill); color: #fff; --muted-foreground: #b9c8ea; }
+.portal-app .portal-tabs { width: fit-content; max-width: 100%; border-radius: 999px; background: var(--card); }
+
+/* Cards */
+.portal-app .bg-card.rounded-2xl { border-color: transparent; border-radius: 20px; box-shadow: 0 24px 50px -44px rgb(10 22 51 / 0.45); }
+.portal-app .bg-card[class*="rgba(0,0,0"] { box-shadow: 0 24px 50px -44px rgb(10 22 51 / 0.45); }
+.portal-app .bg-card[class*="rounded-[10px]"] { border-color: transparent; border-radius: 20px; }
+.portal-app .account-head { background: linear-gradient(-90deg, var(--card) 15%, #dce7fd 100%); }
+/* The first figure of a row is the headline one: navy. */
+.portal-app .stat-main.bg-card { --foreground: #fff; --muted-foreground: #b9c8ea; background: linear-gradient(120deg, #0b1b3f 30%, #17409c); color: #fff; }
+.portal-app .bg-black\/20 { background: rgb(10 22 51 / 0.04); }
+
+/* Plan badge: a solid colour card with white text */
+.portal-app .plan-badge { --badge: #0b1b3f; border-color: transparent; background: var(--badge); box-shadow: none; border-radius: 12px; }
+.portal-app .plan-badge[data-kind="phase2"] { --badge: #0b5fa5; }
+.portal-app .plan-badge[data-kind="funded"] { --badge: #04664b; }
+.portal-app .plan-badge > * { color: #fff; }
+.portal-app .plan-badge > :nth-child(2) { background: rgb(255 255 255 / 0.2); }
+.portal-app .plan-badge > :last-child { background: none; }
+
+/* Offers strip */
+.portal-app .offers-ticker { --color-white: #fff; border-color: transparent; background: var(--pill); }
+
+/* Fit wide tables and money figures */
+.portal-app table :is(th, td) { padding-inline: 14px; }
+@media (max-width: 639.98px) { .portal-app .bg-card > p.font-display { font-size: 1.25rem; } }

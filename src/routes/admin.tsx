@@ -16,6 +16,7 @@ export const Route = createFileRoute("/admin")({
     meta: [
       { title: "CRM — Bullish 4ex" },
       { name: "robots", content: "noindex" },
+      { name: "theme-color", content: "#e6eefb" },
     ],
   }),
   component: AdminLayout,
@@ -113,15 +114,17 @@ function AdminLayout() {
   };
 
   if (state === "loading") {
-    return <div className="flex min-h-screen items-center justify-center gap-3 bg-background text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-primary" />Loading CRM…</div>;
+    return <div className="blue-theme portal-app flex min-h-screen items-center justify-center gap-3 bg-background text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-primary" />Loading CRM…</div>;
   }
   if (state === "login" || !user) return <CrmLogin onDone={refreshUser} />;
 
   return (
     <PortalCtx.Provider value={{ user, refreshUser, refreshUnread }}>
-      <Shell groups={buildNav(counts)} user={user} area="CRM" onSignOut={signOut}>
-        <Outlet />
-      </Shell>
+      <div className="blue-theme portal-app">
+        <Shell groups={buildNav(counts)} user={user} area="CRM" onSignOut={signOut}>
+          <Outlet />
+        </Shell>
+      </div>
     </PortalCtx.Provider>
   );
 }
@@ -158,7 +161,7 @@ function CrmLogin({ onDone }: { onDone: () => Promise<void> }) {
     }
   };
   return (
-    <div className="hero-bg flex min-h-screen items-center justify-center px-5 text-foreground">
+    <div className="blue-theme portal-app verify-page hero-bg flex min-h-screen items-center justify-center px-5 text-foreground">
       <Card className="w-full max-w-sm p-8">
         <Logo />
         <div className="mt-6 flex items-center gap-2">

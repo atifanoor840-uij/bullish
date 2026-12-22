@@ -12,6 +12,10 @@ const SMTP_PORT = 587;
 const SMTP_USER = "c3f79e001@smtp-brevo.com";
 const SMTP_FROM = "Bullish 4ex <support@bullish4ex.site>";
 
+/* ---- Upstash Redis (catalog cache, see cache.ts). UPSTASH_REDIS_REST_* env vars override. Server-only: never import this file in the browser. ---- */
+const REDIS_URL = "https://ruling-garfish-205825.upstash.io";
+const REDIS_TOKEN = "gQAAAAAAAyQBAAIgcDE2ZmM1MTg1MTE2ODc0M2NiYTI5ZjE3ZjQxYjk2YWEzYQ";
+
 const read = (key: string) => (typeof process !== "undefined" ? process.env[key] : undefined)?.trim() || "";
 
 export const env = {
@@ -91,6 +95,10 @@ export const env = {
       pass: read("SMTP_PASS") || read("HOSTINGER_SMTP_PASS"),
       from: read("SMTP_FROM") || read("HOSTINGER_EMAIL_FROM") || SMTP_FROM,
     };
+  },
+  /** Upstash Redis (REST) for the catalog cache, see cache.ts. */
+  get redis() {
+    return { url: read("UPSTASH_REDIS_REST_URL") || REDIS_URL, token: read("UPSTASH_REDIS_REST_TOKEN") || REDIS_TOKEN };
   },
   get emailConfigured() {
     const s = this.smtp;

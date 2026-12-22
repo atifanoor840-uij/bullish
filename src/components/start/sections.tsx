@@ -15,7 +15,7 @@ import { Logo } from "@/components/site/primitives";
 import { AssetIcon, Spark } from "@/components/site/markets";
 import { steps } from "@/components/site/pricing";
 import { features } from "@/components/site/comparison";
-import { LegalText, footerCols } from "@/components/site/bottom";
+import { LegalText, YouTubeButton, footerCols } from "@/components/site/bottom";
 import { Wrap, btnGlass, btnWhite, card, external, h2, localHref } from "./ui";
 
 const h3 = "text-2xl leading-tight font-semibold";
@@ -85,7 +85,7 @@ function GoldCard() {
   );
 }
 
-const PLATFORMS = ["MetaTrader 5", "cTrader", "Match-Trader"];
+const PLATFORMS = ["MetaTrader 5", "MetaTrader 4"];
 const chipRows = [0, 1, 2, 3].map((r) => assets.filter((_, i) => i % 4 === r));
 
 export function StartWhy() {
@@ -550,6 +550,9 @@ export function StartFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
           <div className="max-lg:col-span-2">
             <Logo href="#top" />
+            <div className="mt-5 flex items-center gap-2">
+              <YouTubeButton />
+            </div>
           </div>
           {footerCols.map(([title, links]) => (
             <div key={title}>

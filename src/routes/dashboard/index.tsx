@@ -109,7 +109,7 @@ function AccountsOverview() {
               ["Passed", "Passed", count("Passed")],
               ["Failed", "Breached", count("Failed")],
             ] as [Filter, string, number][]).map(([id, label, n]) => (
-              <button key={id} role="tab" aria-selected={filter === id} onClick={() => setFilter(id)} className={cx(chipCls, filter === id && "border-primary/50 bg-primary/10 text-primary")}>
+              <button key={id} role="tab" aria-selected={filter === id} onClick={() => setFilter(id)} className={cx("portal-tab", chipCls, filter === id && "border-primary/50 bg-primary/10 text-primary")}>
                 {label}<span className="text-muted-foreground">{n}</span>
               </button>
             ))}

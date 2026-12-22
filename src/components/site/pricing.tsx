@@ -3,6 +3,7 @@ import { ArrowRight, Loader2, Lock, Target, UserRound, Wallet } from "lucide-rea
 import { getPlan, planTypes, type PlanType } from "@/lib/site-data";
 import { SectionHead, fmt } from "./primitives";
 import { PaymentIcons } from "./payment-icons";
+import { SUMMARY_ID, StickyBuyBar } from "@/components/sticky-buy-bar";
 import {
   BundleGrid, DEFAULT_SIZE, PLAN_TYPE, PickerSection, ProgramTabs, Row, SizeGrid, TypeTabs, activeModel, discountFor, pickSize, plansOf,
   type Model, type Program,
@@ -68,7 +69,7 @@ export function setUrlParams(params: Record<string, string>) {
 type Catalog = { plans: PricingPlan[]; offers: Offer[]; coupon: Coupon | undefined };
 
 export function Pricing() {
-  useHideChatOffer(); // its promo card repeats our own offer and covers the buy buttons
+  useHideChatOffer(80); // its promo card repeats our own offer and covers the buy buttons
   const [program, setProgram] = useState<Program>("standard");
   const [picked, setPicked] = useState<Model>("Two Step");
   const [size, setSize] = useState(DEFAULT_SIZE);
@@ -167,7 +168,7 @@ export function Pricing() {
             </div>
 
             {(combo || plan) && (
-              <div className="rounded-xl border border-border bg-card space-y-5 p-5 lg:sticky lg:top-32">
+              <div id={SUMMARY_ID} className="scroll-mt-28 rounded-xl border border-border bg-card space-y-5 p-5 lg:sticky lg:top-32">
                 <p className="font-display text-xl font-semibold">{title}</p>
                 <div className="space-y-2.5">
                   {combo && comboItems(combo).map((i, n) => <Row key={n} label={`Account ${n + 1}`} value={`${sizeLabel(i.size)} ${i.model}`} />)}
@@ -181,6 +182,11 @@ export function Pricing() {
                     {plan && plan.price - total > 1 && <span className="text-muted-foreground line-through">{price(plan.price)}</span>}
                     <span className="font-display text-5xl font-bold tabular-nums">{price(total)}</span>
                   </p>
+                  {plan && plan.model !== "Flex" && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      One-time fee{plan.model !== "Instant" && ", refunded with your first payout"}
+                    </p>
+                  )}
                 </div>
                 <a href={`/signup?next=${next}`} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3.5 font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
                   Start for {price(total)}<ArrowRight className="h-4 w-4" />
@@ -195,6 +201,9 @@ export function Pricing() {
           </div>
         )}
       </div>
+      {catalog && (combo || plan) && (
+        <StickyBuyBar title={title} total={price(total)} buttonCls="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gold px-5 text-sm font-semibold text-primary-foreground" />
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { BadgeCheck, Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, X } from "
 import { Logo } from "@/components/site/primitives";
 import type { User } from "@/lib/propApi";
 import { cx } from "./ui";
+import { UserAvatar } from "./UserAvatar";
 
 export type NavItem = { label: string; to: string; icon: ComponentType<{ className?: string }>; badge?: number; exact?: boolean };
 export type NavGroup = { title?: string; items: NavItem[] };
@@ -35,13 +36,13 @@ export function Shell({
   useEffect(() => setOpen(false), [path]);
 
   const isActive = (item: NavItem) => (item.exact ? path === item.to || path === `${item.to}/` : path === item.to || path.startsWith(`${item.to}/`));
-  const initial = (user?.name || "?").trim().charAt(0).toUpperCase();
+  const avatarSeed = user?.id ?? "";
 
   const sidebar = (mini: boolean, drawer: boolean) => (
     <div className="flex h-full flex-col bg-card">
       {/* User header */}
       <div className={cx("flex h-[62px] shrink-0 items-center gap-2.5 px-3.5 py-3.5", mini && "justify-center px-0")}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-[17px] font-semibold text-primary">{initial}</span>
+        <UserAvatar seed={avatarSeed} />
         {!mini && (
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1 text-sm leading-5 font-medium">
@@ -89,8 +90,9 @@ export function Shell({
                     <Link
                       to={item.to}
                       title={mini ? item.label : undefined}
+                      data-on={on || undefined}
                       className={cx(
-                        "relative flex items-center gap-2 rounded-md text-[13px] leading-5 font-medium transition [&_svg]:size-[18px]",
+                        "shell-link relative flex items-center gap-2 rounded-md text-[13px] leading-5 font-medium transition [&_svg]:size-[18px]",
                         mini ? "size-9 justify-center" : "h-8 w-full p-2",
                         on ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
                       )}
@@ -126,7 +128,7 @@ export function Shell({
       {banner}
       <div className="flex h-svh w-full overflow-hidden">
         {/* Navbar */}
-        <nav className="portal-bg fixed inset-x-0 top-[var(--bh)] z-30 flex h-[62px] items-center border-b border-white/5 xl:border-b-0 xl:bg-none">
+        <nav className="shell-bar portal-bg fixed inset-x-0 top-[var(--bh)] z-30 flex h-[62px] items-center border-b border-white/5 xl:border-b-0 xl:bg-none">
           <div className="flex flex-1 items-center justify-between px-2 xl:px-6">
             <div className="flex items-center gap-1">
               <button aria-label="Open menu" onClick={() => setOpen(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-white/[0.05] xl:hidden"><Menu className="size-6" /></button>
@@ -143,7 +145,7 @@ export function Shell({
                 </Link>
               )}
               <span className="flex min-h-7 items-center gap-2 rounded-[20px] bg-white/10 p-[3px] pr-3">
-                <span className="flex size-[22px] items-center justify-center rounded-full bg-gold text-xs font-semibold text-primary-foreground">{initial}</span>
+                <UserAvatar seed={avatarSeed} className="size-7" />
                 <span className="hidden max-w-[9rem] truncate text-xs font-medium sm:block">{user?.name || "—"}</span>
               </span>
             </div>
@@ -151,8 +153,8 @@ export function Shell({
         </nav>
 
         {/* Desktop sidebar */}
-        <aside className={cx("hidden shrink-0 pt-[calc(62px+var(--bh))] transition-[width] duration-200 xl:block", collapsed ? "w-16" : "w-60")}>
-          <div className="h-full overflow-hidden rounded-tr-[2rem] border-t border-r border-border">{sidebar(collapsed, false)}</div>
+        <aside className={cx("shell-aside hidden shrink-0 pt-[calc(62px+var(--bh))] transition-[width] duration-200 xl:block", collapsed ? "w-16" : "w-60")}>
+          <div className="shell-side h-full overflow-hidden rounded-tr-[2rem] border-t border-r border-border">{sidebar(collapsed, false)}</div>
         </aside>
 
         {/* Drawer (< xl) */}
@@ -163,8 +165,8 @@ export function Shell({
           </div>
         )}
 
-        <main className="relative flex min-w-0 flex-1 flex-col pt-[calc(62px+var(--bh))]">
-          <div className="h-full overflow-x-hidden overflow-y-auto rounded-t-[2rem] xl:ml-6 xl:mr-6">
+        <main className="shell-main relative flex min-w-0 flex-1 flex-col pt-[calc(62px+var(--bh))]">
+          <div className="shell-page h-full overflow-x-hidden overflow-y-auto rounded-t-[2rem] xl:ml-6 xl:mr-6">
             <div className="min-h-[calc(100vh-62px-var(--bh))] bg-background">
               <div className={cx("mx-auto max-w-[1440px] px-4 pt-6 lg:px-10", bottomNav ? "pb-28 lg:pb-10" : "pb-10")}>{children}</div>
             </div>

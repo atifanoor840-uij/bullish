@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Mail, MessageSquare, Headphones, Clock, Globe, ArrowRight, CheckCircle2 } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/contact")({
         name: "description",
         content: "Get in touch with the Bullish 4ex trader support team via 24/7 live chat, ticket, email, or community discord. Average response time under 5 minutes.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "24/7 Trader Support — Bullish 4ex" },
       {
         property: "og:description",
@@ -36,18 +38,19 @@ function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="blue-theme et-page">
       <Navbar />
 
-      <main className="pt-32 pb-24 md:pt-40 md:pb-32">
+      <main className="et-rest et-static et-under-nav">
+        <div className="page-panel">
         <div className="mx-auto max-w-5xl px-5">
           {/* Header */}
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="site-pill inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <Headphones className="h-3.5 w-3.5" /> Trader Helpdesk
             </span>
             <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              How can our team help you?
+              <StencilTitle text="How can our team help you?" />
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground">
               Our support desk is online 24 hours a day, 7 days a week. We typically respond in less than 5 minutes.
@@ -163,9 +166,12 @@ function ContactPage() {
             )}
           </div>
         </div>
+        </div>
       </main>
 
-      <Footer />
+      <div className="et-rest et-static">
+        <Footer />
+      </div>
     </div>
   );
 }

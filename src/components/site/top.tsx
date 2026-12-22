@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Menu, X, Users, CircleDollarSign, Globe, MapPin } from "lucide-react";
-import { navLinks, stats } from "@/lib/site-data";
+import { useLocation } from "@tanstack/react-router";
+import { ArrowRight, ArrowUpRight, Check, Menu, X, Users, CircleDollarSign, Globe, MapPin } from "lucide-react";
+import { assurances, navLinks, stats } from "@/lib/site-data";
 import { paymentMethods } from "./payment-icons";
 import { Counter, CtaButton, Logo, Pill, Reveal } from "./primitives";
 import { OfferCard, usePromo } from "./hero";
@@ -10,7 +11,7 @@ function OfferBar() {
   const promo = usePromo();
   if (!promo) return null;
   return (
-    <div className="bg-gradient-to-r from-primary/90 via-primary to-primary/90 text-primary-foreground">
+    <div className="offer-bar bg-gradient-to-r from-primary/90 via-primary to-primary/90 text-primary-foreground">
       <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-3 px-5 text-xs font-semibold sm:text-sm">
         {promo.bogo && (
           <>
@@ -27,6 +28,9 @@ function OfferBar() {
 }
 
 export function Navbar() {
+  // Pick a plan first: signing up without one drops people on an empty dashboard.
+  const { pathname } = useLocation();
+  const plansHref = pathname === "/" || pathname === "/pricing" ? "#challenges" : "/pricing";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -36,7 +40,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", on);
   }, []);
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? "border-b border-white/5 bg-background/70 backdrop-blur-xl" : ""}`}>
+    <header className={`site-nav fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? "border-b border-white/5 bg-background/70 backdrop-blur-xl" : ""}`}>
       <OfferBar />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
         <Logo />
@@ -47,7 +51,7 @@ export function Navbar() {
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
           <a href="/login" className="rounded-full px-4 py-2 text-sm font-medium text-foreground/90 hover:text-primary">Login</a>
-          <a href="/signup" className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
+          <a href={plansHref} className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
             Start Evaluation
           </a>
         </div>
@@ -62,7 +66,7 @@ export function Navbar() {
           ))}
           <div className="mt-4 flex gap-2">
             <a href="/login" className="flex-1 rounded-full border border-white/10 py-2.5 text-center text-sm font-medium">Login</a>
-            <a href="/signup" onClick={() => setOpen(false)} className="flex-1 rounded-full bg-gold py-2.5 text-center text-sm font-semibold text-primary-foreground">Start Evaluation</a>
+            <a href={plansHref} onClick={() => setOpen(false)} className="flex-1 rounded-full bg-gold py-2.5 text-center text-sm font-semibold text-primary-foreground">Start Evaluation</a>
           </div>
         </div>
       )}
@@ -138,6 +142,11 @@ export function Hero() {
               Choose your challenge<ArrowRight className="h-4 w-4" />
             </a>
           )}
+          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+            {assurances.map((a) => (
+              <li key={a} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-profit" aria-hidden />{a}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

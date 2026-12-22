@@ -1,6 +1,7 @@
 import { DbError, db, eq } from "../db";
 import { env } from "../env";
-import { audit, emailHtml, notify, releaseInventory, sendEmail, withUserNames } from "../core";
+import { emailHtml } from "../email-template";
+import { audit, notify, releaseInventory, sendEmail, withUserNames } from "../core";
 import {
   HttpError, body, hashPassword, isAdmin, isStaff, numv, publicUser, query, requireAdmin, requireUser, str, type Ctx,
 } from "../http";
@@ -239,7 +240,7 @@ export async function getPromotions(ctx: Ctx) {
   const presets = [{
     id: "pricing", name: "Current pricing",
     subject: coupon ? `Save ${coupon.discountPercent}% on your next challenge` : "Start your next funded challenge",
-    html: emailHtml("Get funded with Bullish 4ex", `<ul>${rows}</ul>${coupon ? `Use code <b style="color:#2563eb">${coupon.code}</b> for ${coupon.discountPercent}% off.` : "Use code ADD-CODE at checkout."}`),
+    html: emailHtml("Get funded with Bullish 4ex", `<ul>${rows}</ul>${coupon ? `Use code <b style="color:#0057ff">${coupon.code}</b> for ${coupon.discountPercent}% off.` : "Use code ADD-CODE at checkout."}`),
   }];
   return { templates: t.templates, presets, availableAccountSizes: [...new Set(plans.map((p) => p.size))], warnings: t.warnings };
 }

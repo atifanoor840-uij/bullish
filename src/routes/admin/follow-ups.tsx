@@ -387,7 +387,7 @@ function AdminFollowUps() {
 
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Preview{preview?.subject && <span className="ml-2 text-foreground">“{preview.subject}”</span>}</p>
-                  <iframe title="Email preview" sandbox="" srcDoc={preview?.html ?? ""} className="h-[26rem] w-full rounded-lg border border-white/10 bg-[#09090b]" />
+                  <iframe title="Email preview" sandbox="" srcDoc={preview?.html ?? ""} className="h-[26rem] w-full rounded-lg border border-white/10 bg-[#e6eefb]" />
                 </div>
 
                 <Button variant="primary" className="w-full" busy={busy === "send"} disabled={!count || needsPlans || !draft.subject || !draft.title || !draft.message || !data.emailConfigured} onClick={() => setConfirm(true)}>

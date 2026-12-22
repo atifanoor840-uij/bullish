@@ -30,7 +30,7 @@ const path = (() => {
  */
 export function DashboardTablet() {
   return (
-    <div className="w-[880px] rounded-[30px] border border-white/15 bg-gradient-to-b from-zinc-700 to-zinc-900 p-[10px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_60px_-20px_var(--primary)]">
+    <div className="blue-theme w-[880px] rounded-[30px] border border-white/15 bg-gradient-to-b from-zinc-700 to-zinc-900 p-[10px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_60px_-20px_var(--primary)]">
       <div className="flex h-[560px] overflow-hidden rounded-[22px] bg-background text-[11px]">
         {/* Icon rail */}
         <div className="flex w-12 flex-col items-center gap-4 border-r border-white/[0.06] bg-sidebar py-4">

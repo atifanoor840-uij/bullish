@@ -104,6 +104,8 @@ async function request<T = any>(path: string, init: RequestInit & { json?: unkno
   }
   return data as T;
 }
+/** The CRM skips the server's catalog cache, so staff see their edits at once. */
+const fresh = () => (typeof window !== "undefined" && window.location.pathname.startsWith("/admin") ? "?fresh=1" : "");
 const get = <T = any>(p: string) => request<T>(p);
 const post = <T = any>(p: string, json?: unknown) => request<T>(p, { method: "POST", json: json ?? {} });
 const put = <T = any>(p: string, json: unknown) => request<T>(p, { method: "PUT", json });
@@ -137,14 +139,14 @@ export const propApi = {
   },
 
   catalog: {
-    pricingPlans: () => get<{ success: true; plans: PricingPlan[] }>("/api/pricing-plans"),
+    pricingPlans: () => get<{ success: true; plans: PricingPlan[] }>(`/api/pricing-plans${fresh()}`),
     savePricingPlan: (b: { model: PricingPlan["model"]; size: number; price: number; realPrice?: number; status?: string }) => post<{ plan: PricingPlan }>("/api/pricing-plans", b),
     deletePricingPlan: (id: string) => del(`/api/pricing-plans${q({ id })}`),
     legacyPlans: () => get("/api/plans"),
-    coupons: () => get<{ success: true; coupons: Coupon[] }>("/api/coupons"),
+    coupons: () => get<{ success: true; coupons: Coupon[] }>(`/api/coupons${fresh()}`),
     saveCoupon: (b: { code: string; discountPercent: number; status?: string; expiresAt?: string }) => post<{ coupon: Coupon }>("/api/coupons", b),
     deleteCoupon: (code: string) => del(`/api/coupons${q({ code })}`),
-    offers: () => get<{ success: true; offers: Offer[] }>("/api/offers"),
+    offers: () => get<{ success: true; offers: Offer[] }>(`/api/offers${fresh()}`),
     saveOffer: (b: Partial<Offer> & { name: string; type: Offer["type"] }) => post<{ offer: Offer }>("/api/offers", b),
     setOfferStatus: (id: string, status: "active" | "paused") => patch<{ offer: Offer }>("/api/offers", { id, status }),
     deleteOffer: (id: string) => del(`/api/offers${q({ id })}`),

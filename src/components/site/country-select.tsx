@@ -39,14 +39,14 @@ export function CountrySelect({ value, onChange }: { value: string; onChange: (n
           type="button"
           role="combobox"
           aria-expanded={open}
-          className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-foreground transition focus:border-primary focus:outline-none"
+          className="auth-control flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left text-sm text-foreground transition focus:border-primary focus:outline-none"
         >
           {selected && <Flag code={selected.code} />}
           <span className={`flex-1 truncate ${selected ? "" : "text-muted-foreground/50"}`}>{selected?.name ?? "Select country"}</span>
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+      <PopoverContent align="start" className="blue-theme w-[var(--radix-popover-trigger-width)] p-0">
         <Command>
           <CommandInput placeholder="Search country..." />
           <CommandList className="max-h-64">

@@ -12,6 +12,8 @@ import {
   sizeFromSlug,
   typeFromSlug,
 } from "@/components/site/pricing";
+import { useHideChatOffer } from "@/hooks/use-hide-chat-offer";
+import { SUMMARY_ID, StickyBuyBar } from "@/components/sticky-buy-bar";
 import { useCatalog } from "./catalog";
 import { Wrap, btnWhite, card, h2 } from "./ui";
 
@@ -70,6 +72,7 @@ function Rows({ title, rows }: { title: string; rows: [string, string | undefine
 }
 
 export function StartPricing() {
+  useHideChatOffer(80); // its promo card repeats our own offer and covers the buy buttons
   const catalog = useCatalog();
   const [type, setType] = useState<PlanType>("2-Step");
   const [size, setSize] = useState(100000);
@@ -220,7 +223,10 @@ export function StartPricing() {
               ["Refundable fee", refundable?.[activeType] ? "Yes" : "No"],
             ]}
           />
-          <div className="flex flex-col rounded-xl border border-white/[0.07] bg-[#0b0e18] p-5 max-lg:order-first">
+          <div
+            id={SUMMARY_ID}
+            className="flex scroll-mt-24 flex-col rounded-xl border border-white/[0.07] bg-[#0b0e18] p-5 max-lg:order-first"
+          >
             <h3 className="text-xl font-semibold">
               {sizeLabel(activeSize)} {activeType}
             </h3>
@@ -248,6 +254,12 @@ export function StartPricing() {
                     </p>
                   )
                 )}
+                {activeType !== "Flex" && (
+                  <p className="mt-3 text-sm text-white/70">
+                    One-time fee
+                    {refundable?.[activeType] ? ", refunded with your first payout" : ""}
+                  </p>
+                )}
                 {bogo && (
                   <p className="mt-3 flex gap-2.5 text-sm text-[#a9c1ff]">
                     <Gift className="mt-0.5 h-4 w-4 shrink-0" />
@@ -272,7 +284,8 @@ export function StartPricing() {
                 }
                 className={`${btnWhite} min-h-14 w-full`}
               >
-                Start evaluation <ArrowUpRight className="h-4 w-4" />
+                {fee !== undefined ? `Start for ${fmtPrice(fee)}` : "Start evaluation"}{" "}
+                <ArrowUpRight className="h-4 w-4" />
               </a>
               <p className="mt-4 text-center text-sm text-white/70">
                 Already have an account?{" "}
@@ -284,12 +297,19 @@ export function StartPricing() {
                 </a>
               </p>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-white/60">
-                <Lock className="h-3.5 w-3.5" /> Pay with BTC, ETH, USDT, TRX or USDC
+                <Lock className="h-3.5 w-3.5" /> Secure checkout by card or crypto
               </p>
             </div>
           </div>
         </div>
       </Wrap>
+      {plan && fee !== undefined && (
+        <StickyBuyBar
+          title={`${activeType} · ${sizeLabel(activeSize)}`}
+          total={fmtPrice(fee)}
+          buttonCls={`${btnWhite} !min-h-11 !px-5 !text-sm`}
+        />
+      )}
     </section>
   );
 }

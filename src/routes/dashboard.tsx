@@ -15,6 +15,7 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Bullish 4ex" },
+      { name: "theme-color", content: "#e6eefb" },
       { name: "description", content: "Track your challenges, funded accounts, payouts and verification." },
     ],
   }),
@@ -58,7 +59,7 @@ const bottomNav: NavItem[] = [
 ];
 
 function DashboardLayout() {
-  useHideChatOffer(true);
+  useHideChatOffer(136);
   const [user, setUser] = useState<User | null>(null);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
@@ -104,7 +105,7 @@ function DashboardLayout() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center text-sm text-muted-foreground">
+      <div className="blue-theme portal-app flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center text-sm text-muted-foreground">
         {error ? (
           <>
             <p className="text-loss">{error}</p>
@@ -121,6 +122,7 @@ function DashboardLayout() {
 
   return (
     <PortalCtx.Provider value={{ user, refreshUser, refreshUnread }}>
+      <div className="blue-theme portal-app">
       <Shell
         groups={navWithBadges}
         user={user}
@@ -145,6 +147,7 @@ function DashboardLayout() {
         )}
         <Outlet />
       </Shell>
+      </div>
     </PortalCtx.Provider>
   );
 }

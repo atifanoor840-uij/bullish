@@ -22,7 +22,7 @@ export function PlanBadge({ info, className = "" }: { info: AccountInfo; classNa
   const c = BADGE[kind];
   const type = info.isFunded ? "Funded" : info.phase.split(" (")[0];
   return (
-    <div className={cx("min-h-[90px] w-[125px] shrink-0 overflow-hidden rounded-[6px] border bg-gradient-to-b shadow-[0_15px_20px_0_rgba(0,0,0,0.3)] md:w-[140px]", c.box, className)}>
+    <div data-kind={kind} className={cx("plan-badge min-h-[90px] w-[125px] shrink-0 overflow-hidden rounded-[6px] border bg-gradient-to-b shadow-[0_15px_20px_0_rgba(0,0,0,0.3)] md:w-[140px]", c.box, className)}>
       <div className={cx("p-3 pb-2", c.text)}>
         <p className="text-xs font-medium">{type}</p>
         <p className="font-sans text-xl font-semibold tracking-[-0.8px]">{sizeLabel(info.size)}</p>

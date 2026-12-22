@@ -7,12 +7,29 @@ export const navLinks = [
   { label: "How It Works", href: "/#how" },
 ];
 
+export const YOUTUBE_URL = "https://www.youtube.com/@Bullish4EX";
+
+/**
+ * Social media links on the landing page.
+ * TODO before going live: Discord, Facebook and Instagram are guessed addresses, replace them with the official ones.
+ */
+export const socials = {
+  Discord: "https://discord.gg/bullish4ex",
+  YouTube: YOUTUBE_URL,
+  Facebook: "https://www.facebook.com/bullish4ex",
+  Instagram: "https://www.instagram.com/bullish4ex",
+};
+export type SocialName = keyof typeof socials;
+
 export const stats = [
   { label: "Global Members", value: 10, suffix: "K+", decimals: 0 },
   { label: "Total simulated rewards paid", value: 18.4, prefix: "$", suffix: "M+", decimals: 1 },
   { label: "Simulated instruments on industry-standard platforms", value: 200, suffix: "+", decimals: 0 },
   { label: "Countries served", value: 140, suffix: "+", decimals: 0 },
 ];
+
+/** Short reassurances under the hero buttons. Each one must match the rules and the checkout. */
+export const assurances = ["No time limit", "Pay by card or crypto", "Refundable fee on 1-Step and 2-Step"];
 
 export const partners = ["MetaTrader 5", "cTrader", "Match-Trader", "TradingView", "Bitcoin", "Ethereum", "USDT · TRC20", "USDC", "Rise", "Skrill"];
 
@@ -108,14 +125,6 @@ export const compareTypes: { label: string; values: Record<PlanType, string | bo
   { label: "Scaling plan (+25% every 4 payouts)", values: { "1-Step": true, "2-Step": true, "Instant": true, Flex: false } },
 ];
 
-export const scaling = [
-  { step: "Starting balance", size: "$100K", split: "70%", req: "Initial performance stage" },
-  { step: "Cycle 1 (4 payouts)", size: "$125K", split: "100%", req: "4 clean payouts (+25% balance)" },
-  { step: "Cycle 2 (8 payouts)", size: "$150K", split: "100%", req: "8 clean payouts (+25% balance)" },
-  { step: "Cycle 3 (12 payouts)", size: "$175K", split: "100%", req: "12 clean payouts (+25% balance)" },
-  { step: "Cycle 4 (16 payouts)", size: "$200K", split: "100%", req: "16 clean payouts (+25% balance)" },
-];
-
 export const payouts = [
   { name: "M. Khan", flag: "🇵🇰", amount: 12480, date: "Oct 18, 2026", plan: "$100K 2-Step", method: "USDT" },
   { name: "L. Rossi", flag: "🇮🇹", amount: 8920, date: "Oct 17, 2026", plan: "$50K 1-Step", method: "Rise" },
@@ -144,11 +153,18 @@ export const comparison: { label: string; us: string | boolean; them: string | b
 export type Story = { name: string; country: string; total: string; quote: string; image?: string; video?: string };
 export const stories: Story[] = [];
 
+/** Trader video reviews (files in /public/reviews). Only add real traders who agreed to appear here. */
+export const traderVideos = [69, 56, 53, 89, 79].map((seconds, i) => ({
+  src: `/reviews/trader-${i + 1}.mp4`,
+  poster: `/reviews/trader-${i + 1}.webp`,
+  seconds,
+}));
+
 export const faqs = [
   ["What is Flex, and how does the $9 work?", "Flex is a one-phase evaluation you start for $9. Hit the 4% reward target and you pass. You then pay the remaining fee to move to the performance stage. If you don't pass, you pay nothing beyond the $9."],
   ["What are the Flex drawdown rules?", "4% daily and 8% maximum. The 8% maximum is trailing: it is measured from your highest closed balance. The same 4% and 8% limits apply at the performance stage."],
   ["What is the Flex reward share?", "85% by default. You can upgrade to 90% with the reward share add-on."],
-  ["Which platforms do you support?", "MetaTrader 5, cTrader and Match-Trader on desktop, web and mobile. Your login details are issued from your dashboard after purchase."],
+  ["Which platforms do you support?", "MetaTrader 5 and MetaTrader 4. You pick the platform at checkout, and your login details are issued from your dashboard after purchase."],
   ["Is there a time limit to pass a challenge?", "No. There is no maximum number of trading days or calendar deadline to hit your reward target on any program."],
   ["Do you use a consistency rule?", "Not on evaluations. On Flex performance accounts, no single trading day may make up more than 20% of your total profit when you request a reward."],
   ["What drawdown limits apply to each program?", "1-Step and 2-Step: 4% daily and 6% maximum (static). Instant: 3% daily and 6% maximum (static). Flex: 4% daily and 8% maximum (trailing). The daily limit is measured from your starting balance and resets at 00:00 UTC."],
@@ -157,7 +173,8 @@ export const faqs = [
   ["What are minimum winning days?", "A winning day is a day that closes at least 0.5% in profit. 1-Step and each stage of 2-Step need 3 winning days, and reaching the reward target before completing them fails the account. Flex has no minimum during the evaluation. At the performance stage, you need 5 winning days before requesting a reward."],
   ["How often are rewards processed?", "Rewards follow a bi-weekly cycle. Your first request opens 14 days after you receive your performance account, and each request can be up to 6% of the account balance."],
   ["What account sizes can I buy?", "Accounts are available from $3,000 up to $200,000. The exact sizes for each program are shown in the pricing section above."],
-  ["What payment options are available?", "We accept cryptocurrency only — Bitcoin, Ethereum, USDT, TRX and USDC. Paying with crypto also gives you an extra 5% OFF on $50K, $100K and $200K accounts."],
+  ["What payment options are available?", "Card (Visa, Mastercard) and cryptocurrency, including Bitcoin, Ethereum, USDT, TRX and USDC. Checkout shows which methods are available for your total. Paying with crypto gives you an extra 5% off 1-Step, 2-Step and Instant accounts of $50K, $100K and $200K."],
+  ["Is the fee refundable?", "On 1-Step and 2-Step accounts the full fee is refunded with your first successful withdrawal. Instant and Flex fees are not refundable."],
   ["What are BOGO and weekend holding?", "BOGO (buy one, get one) gives you an extra account on the listed promotion. Weekend holding is an optional add-on (+20%) that lets you keep positions open over the weekend when you select it at checkout."],
   ["Where can I read the full rules and policies?", "Read the full rules on our Rules page. The risk disclosure and legal policies are linked in the footer. For account-specific help, contact support from your dashboard."],
 ];

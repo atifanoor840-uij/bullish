@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Award, ChevronDown, Check, ArrowRight, ShieldCheck, Headphones, Zap, TrendingUp, DollarSign } from "lucide-react";
-import { faqs } from "@/lib/site-data";
+import { YOUTUBE_URL, faqs } from "@/lib/site-data";
 import { DashboardTablet } from "./dashboard-mockup";
 import { Reveal, SectionHead, CtaButton, GhostButton, Logo, fmt } from "./primitives";
 
@@ -12,7 +12,7 @@ export function FaqSection() {
       <div className="mx-auto max-w-4xl px-5">
         <SectionHead
           label="Frequently Asked Questions"
-          title={<>Everything you need to know.</>}
+          title="Everything you need to know"
         />
 
         <div className="space-y-3">
@@ -50,7 +50,7 @@ export function FinalCta() {
   return (
     <section className="relative pt-24 pb-24 md:pb-32 lg:pt-48">
       <div className="mx-auto max-w-7xl px-5">
-        <Reveal className="relative rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.06] shadow-[0_0_60px_-25px_var(--primary)] lg:h-[340px]">
+        <Reveal className="final-cta relative rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.06] shadow-[0_0_60px_-25px_var(--primary)] lg:h-[340px]">
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
             <div className="hero-beams absolute inset-0 opacity-30" />
             <div className="spotlight absolute -bottom-20 left-1/4 h-[300px] w-[500px] -translate-x-1/2 opacity-40" />
@@ -77,7 +77,7 @@ export function FinalCta() {
               style={{ maskImage: "linear-gradient(to bottom, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, black 55%, transparent 100%)" }}
             >
               <motion.div
-                className="absolute top-0 left-1/2 w-[880px] origin-top -translate-x-1/2 scale-[0.36] sm:scale-[0.6] lg:right-0 lg:left-auto lg:origin-top-right lg:translate-x-0 lg:scale-[0.72] xl:scale-[0.8]"
+                className="reveal absolute top-0 left-1/2 w-[880px] origin-top -translate-x-1/2 scale-[0.36] sm:scale-[0.6] lg:right-0 lg:left-auto lg:origin-top-right lg:translate-x-0 lg:scale-[0.72] xl:scale-[0.8]"
                 initial={{ opacity: 0, y: 70 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
@@ -94,6 +94,25 @@ export function FinalCta() {
 }
 
 /** Footer link columns, shared with the /start landing page. */
+
+/** Round YouTube button for the footers. */
+export function YouTubeButton({ className = "" }: { className?: string }) {
+  return (
+    <a
+      href={YOUTUBE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Bullish4ex on YouTube"
+      title="Bullish4ex on YouTube"
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:border-[#ff0033]/50 hover:bg-[#ff0033]/15 hover:text-[#ff0033] ${className}`}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z" />
+      </svg>
+    </a>
+  );
+}
+
 export const footerCols = [
   [
     "Challenges",
@@ -111,6 +130,7 @@ export const footerCols = [
       { label: "Payout Certificates", href: "/payouts" },
       { label: "Trading Markets", href: "/#markets" },
       { label: "Partner Platforms", href: "/#how" },
+      { label: "YouTube Channel", href: YOUTUBE_URL },
     ],
   ],
   [
@@ -198,6 +218,9 @@ export function Footer() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
               <ShieldCheck className="h-3.5 w-3.5" /> Educational Skill Evaluation
             </span>
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            <YouTubeButton />
           </div>
         </div>
         {footerCols.map(([t, links]) => (

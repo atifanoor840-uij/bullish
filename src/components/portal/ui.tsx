@@ -68,7 +68,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-[1.7rem]">{title}</h1>
+        <h1 className="page-title font-display text-2xl font-semibold tracking-tight sm:text-[1.7rem]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -107,7 +107,7 @@ export function CardHeader({ icon, title, meta, actions }: { icon?: ReactNode; t
 
 export function StatCard({ label, value, sub, icon, valueClass = "", highlight = false }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; valueClass?: string; highlight?: boolean }) {
   return (
-    <Card highlight={highlight} className="relative overflow-hidden p-5">
+    <Card highlight={highlight} className={cx("relative overflow-hidden p-5", highlight && "stat-main")}>
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">{label}</p>
         {icon && <span className={cx("flex h-8 w-8 items-center justify-center rounded-full", highlight ? "bg-primary text-primary-foreground" : "bg-white/[0.05] text-muted-foreground")}>{icon}</span>}
@@ -176,7 +176,7 @@ export function Button({
   children, variant = "secondary", size = "md", href, className = "", busy = false, ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "sm" | "md"; href?: string; busy?: boolean }) {
   const cls = cx(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none",
+    "portal-btn inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none",
     size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm",
     btnCls[variant],
     className,
@@ -211,7 +211,7 @@ export function Badge({ children, tone, dot = true }: { children: ReactNode; ton
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-white/[0.06] bg-background p-1">
+    <div role="tablist" className="portal-tabs no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-white/[0.06] bg-background p-1">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -219,7 +219,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
           aria-selected={t.id === value}
           onClick={() => onChange(t.id)}
           className={cx(
-            "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm transition",
+            "portal-tab inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm transition",
             t.id === value ? "bg-white/[0.08] font-semibold text-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >

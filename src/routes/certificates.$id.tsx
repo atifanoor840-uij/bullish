@@ -8,7 +8,7 @@ import { propApi } from "@/lib/propApi";
 import { fmtDate, money } from "@/lib/portal";
 
 export const Route = createFileRoute("/certificates/$id")({
-  head: () => ({ meta: [{ title: "Certificate verification — Bullish 4ex" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Certificate verification — Bullish 4ex" }, { name: "robots", content: "noindex" }, { name: "theme-color", content: "#e6eefb" }] }),
   component: VerifyCertificate,
 });
 
@@ -28,8 +28,8 @@ function VerifyCertificate() {
   const payout = !!data && data.id.startsWith("cert-pay");
 
   return (
-    <div className="hero-bg flex min-h-screen flex-col items-center justify-center px-4 py-16 text-foreground">
-      <a href="/"><Logo /></a>
+    <div className="blue-theme verify-page hero-bg flex min-h-screen flex-col items-center justify-center px-4 py-16 text-foreground">
+      <Logo />
       <Card highlight className="mt-8 w-full max-w-md p-6 sm:p-8">
         {loading ? (
           <Loading label="Verifying certificate…" />

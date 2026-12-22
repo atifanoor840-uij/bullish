@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/portal/UserAvatar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { LogIn, Mail, Trash2 } from "lucide-react";
@@ -55,7 +56,7 @@ function AdminUsers() {
                   key: "name", label: "User",
                   render: (u) => (
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-xs font-bold">{u.name.slice(0, 1).toUpperCase()}</span>
+                      <UserAvatar seed={u.id} className="size-8" />
                       <div><p className="font-medium">{u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div>
                     </div>
                   ),
@@ -103,7 +104,7 @@ function LoginAsDialog({ user, onClose }: { user: User; onClose: () => void }) {
     >
       <div className="space-y-4 text-sm">
         <div className="flex items-center gap-3 rounded-xl bg-background p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold font-bold text-primary-foreground">{user.name.slice(0, 1).toUpperCase()}</span>
+          <UserAvatar seed={user.id} />
           <div><p className="font-semibold">{user.name}</p><p className="text-xs text-muted-foreground">{user.email} · {user.role}</p></div>
         </div>
         <p className="text-muted-foreground">You will see the trader dashboard exactly as this user does, and any action you take is done as them. This is recorded in the audit log.</p>

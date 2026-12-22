@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, CalendarDays, FileSignature, MapPin, ShieldCheck, Globe, Download } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
 
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/about")({
         name: "description",
         content: "Bullish 4ex is a brand of FOR2FEET LIMITED, registered in England and Wales (Company No. 08382766). Operating since 12 September 2024.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "About Bullish 4ex" },
       { property: "og:description", content: "Company information, operating history and the agreement between Bullish 4ex and FOR2FEET LIMITED." },
       { property: "og:url", content: "https://bullish4ex.com/about" },
@@ -38,16 +40,17 @@ const AGREEMENT = [
 
 function AboutPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="blue-theme et-page">
       <Navbar />
 
-      <main className="pt-32 pb-24 md:pt-40 md:pb-32">
+      <main className="et-rest et-static et-under-nav">
+        <div className="page-panel">
         <div className="mx-auto max-w-5xl px-5">
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="site-pill inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <Building2 className="h-3.5 w-3.5" /> About Us
             </span>
-            <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">About Bullish 4ex</h1>
+            <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl"><StencilTitle text="About Bullish 4ex" /></h1>
             <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
               Bullish 4ex provides simulated trading evaluations for traders worldwide. The brand is owned and operated by FOR2FEET LIMITED and has been operating since 12 September 2024.
             </p>
@@ -106,9 +109,12 @@ function AboutPage() {
             </div>
           </section>
         </div>
+        </div>
       </main>
 
-      <Footer />
+      <div className="et-rest et-static">
+        <Footer />
+      </div>
     </div>
   );
 }

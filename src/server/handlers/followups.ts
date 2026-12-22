@@ -6,7 +6,8 @@
  */
 import { db, eq } from "../db";
 import { env } from "../env";
-import { audit, emailHtml, orderPlan, sendEmail, sizeLabel } from "../core";
+import { emailHtml } from "../email-template";
+import { audit, orderPlan, sendEmail, sizeLabel } from "../core";
 import { HttpError, body, origin, requireAdmin, str, type Ctx } from "../http";
 import type { DBCoupon, DBOrder, DBPricingPlan, DBUser } from "../types";
 
@@ -114,7 +115,7 @@ function priceRows(plans: PriceRow[], couponPercent?: number): [string, string][
     const was = couponPercent ? p.price : p.realPrice && p.realPrice > p.price ? p.realPrice : 0;
     return [
       `${esc(p.model)} ${sizeLabel(p.size)}`,
-      `${was ? `<s style="color:#71717a;font-weight:400">${money(was)}</s>&nbsp; ` : ""}<span style="color:#2563eb">${money(now)}</span>`,
+      `${was ? `<s style="color:#71717a;font-weight:400">${money(was)}</s>&nbsp; ` : ""}<span style="color:#0057ff">${money(now)}</span>`,
     ];
   });
 }
@@ -207,7 +208,7 @@ function fill(text: string, r: Recipient, coupon: string, html: boolean, account
 /** Renders the email for one recipient (also used by the admin preview). */
 export function renderFollowUp(r: Recipient, input: { title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; couponPercent?: number | undefined; account?: string; plans?: PriceRow[] }) {
   const couponLine = input.coupon
-    ? `\n\nUse code <b style="color:#2563eb;letter-spacing:.04em">${esc(input.coupon)}</b>${input.couponPercent ? ` for ${input.couponPercent}% off` : ""} at checkout.`
+    ? `\n\nUse code <b style="color:#0057ff;letter-spacing:.04em">${esc(input.coupon)}</b>${input.couponPercent ? ` for ${input.couponPercent}% off` : ""} at checkout.`
     : "";
   const account = input.account ?? "";
   const details: [string, string][] = [

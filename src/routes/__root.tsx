@@ -132,7 +132,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    /* The landing page adds a "js" class to <html> before React loads. */
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* Structured Data (Schema.org JSON-LD) for SEO */}

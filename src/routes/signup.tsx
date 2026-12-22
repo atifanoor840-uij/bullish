@@ -15,6 +15,7 @@ export const Route = createFileRoute("/signup")({
         name: "description",
         content: "Create your Bullish4ex account and start your simulated trading challenge. Build your trading skills with virtual funds.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Create Your Trader Account — Bullish4ex Evaluation" },
       {
         property: "og:description",
@@ -29,11 +30,13 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
+const DEFAULT_COUNTRY = "United States";
+
 function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [country, setCountry] = useState("United States");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -52,6 +55,11 @@ function SignupPage() {
       propApi.auth.me().then(() => redirectAfterAuth(safeNext)).catch(() => {});
       const ref = params.get("ref");
       const collab = params.get("collab");
+      // Preselect the visitor's own country, unless they already picked one.
+      propApi.public.geo().then(({ country: code }) => {
+        const name = /^[A-Z]{2}$/.test(code) && new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }).of(code);
+        if (name) setCountry((prev) => (prev === DEFAULT_COUNTRY ? name : prev));
+      }).catch(() => {});
       if (ref) setRefCode(ref);
       if (collab) setCollabCode(collab);
     }
@@ -111,9 +119,9 @@ function SignupPage() {
   const ordering = /[?&](plan|combo)=/.test(next);
 
   return (
-    <AuthLayout title="Create your account" subtitle="It takes less than a minute." ordering={ordering}>
+    <AuthLayout title="Create your account" subtitle="It takes less than a minute." orderingNext={ordering ? next : undefined}>
       <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-        <AuthError>{errorMsg}</AuthError>
+        <AuthError action={/already exists/i.test(errorMsg) && <Link to="/login" search={(next !== "/dashboard" ? { next } : {}) as never} className="font-semibold underline">Sign in instead</Link>}>{errorMsg}</AuthError>
         <AuthField id="name" label="Full name" icon={<User />} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Enter your full name" />
         <AuthField id="email" label="Email" icon={<Mail />} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" />
         <div>

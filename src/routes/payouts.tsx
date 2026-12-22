@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
 import { certificates } from "@/lib/certificates";
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/payouts")({
         name: "description",
         content: "Recent Bullish4ex trader payout certificates from around the world.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Payout Certificates — Bullish4ex" },
       { property: "og:url", content: "https://bullish4ex.com/payouts" },
       { property: "og:type", content: "website" },
@@ -53,18 +55,19 @@ function PayoutsPage() {
   const current = active !== null ? list[active] : null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="blue-theme et-page">
       <Navbar />
 
-      <main className="pt-32 pb-24 md:pt-40 md:pb-32">
+      <main className="et-rest et-static et-under-nav">
+        <div className="page-panel">
         <div className="mx-auto max-w-7xl px-5">
           {/* Header */}
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="site-pill inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <BadgeCheck className="h-3.5 w-3.5" /> Payout Certificates
             </span>
             <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Traders Getting <span className="text-gold">Paid</span>
+              <StencilTitle text="Traders Getting Paid" />
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
               Recent payout certificates issued to Bullish4ex traders around the world.
@@ -123,12 +126,13 @@ function PayoutsPage() {
             Bullish4ex provides simulated trading evaluations with virtual funds for educational purposes only. T&amp;C apply.
           </p>
         </div>
+        </div>
       </main>
 
       {/* Lightbox */}
       {current && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          className="lightbox fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
           onClick={() => setActive(null)}
           role="dialog"
           aria-modal="true"
@@ -173,7 +177,9 @@ function PayoutsPage() {
         </div>
       )}
 
-      <Footer />
+      <div className="et-rest et-static">
+        <Footer />
+      </div>
     </div>
   );
 }

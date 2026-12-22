@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PayoutRow } from "@/components/site/payout-row";
+import { TraderVideos } from "@/components/site/trader-videos";
 import { StartHero, StartNav } from "@/components/start/hero";
 import { StartPricing } from "@/components/start/pricing";
 import {
@@ -48,8 +50,10 @@ function StartPage() {
       <StartNav />
       <main>
         <StartHero />
+        <PayoutRow />
         <StartWhy />
         <StartPricing />
+        <TraderVideos />
         <StartAbout />
         <StartSteps />
         <StartMarkets />

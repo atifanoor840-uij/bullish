@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, ShieldCheck, HelpCircle, AlertTriangle, ArrowRight, BookOpen } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/rules")({
         name: "description",
         content: "Transparent breakdown of Bullish4ex simulated trading rules: daily loss limits, static & trailing drawdown, profit targets, news guidelines, and performance payout terms.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Trading Rules & Guidelines — Bullish4ex" },
       {
         property: "og:description",
@@ -37,18 +39,19 @@ function RulesPage() {
   const [activeTab, setActiveTab] = useState("drawdown");
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="blue-theme et-page">
       <Navbar />
 
-      <main className="pt-32 pb-24 md:pt-40 md:pb-32">
+      <main className="et-rest et-static et-under-nav">
+        <div className="page-panel">
         <div className="mx-auto max-w-5xl px-5">
           {/* Header */}
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="site-pill inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <BookOpen className="h-3.5 w-3.5" /> Official Rulebook
             </span>
             <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Trading Rules & Risk Parameters
+              <StencilTitle text="Trading Rules & Risk Parameters" />
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
               Straightforward and transparent guidelines for our skill-based programs. We want you to succeed, pass your evaluation on simulated accounts, and earn access to a funded account without hidden surprises.
@@ -231,9 +234,12 @@ function RulesPage() {
             </a>
           </div>
         </div>
+        </div>
       </main>
 
-      <Footer />
+      <div className="et-rest et-static">
+        <Footer />
+      </div>
     </div>
   );
 }

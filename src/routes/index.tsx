@@ -1,10 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Navbar, Hero, Stats } from "@/components/site/top";
+import { MotionConfig } from "framer-motion";
+import { EveryTradeHero, EveryTradePage, FundedMarquee, OfferPanel, TradingCollage } from "@/components/landing/every-trade";
+import { OfferMarquee } from "@/components/landing/offer-marquee";
+import { ARCHIVO_URL, HERO_IMG } from "@/components/landing/media";
+import { Stats } from "@/components/site/top";
 import { PayoutRow } from "@/components/site/payout-row";
 import { HowItWorks, Pricing } from "@/components/site/pricing";
 import { Comparison } from "@/components/site/comparison";
+import { TraderVideos } from "@/components/site/trader-videos";
 import { Markets } from "@/components/site/markets";
-import { ComparePrograms, DashboardFeatures, Rewards, ScalingPlan, SupportSection } from "@/components/site/sections";
+import { ComparePrograms } from "@/components/site/sections";
+import { SocialSection } from "@/components/site/social";
 import { FaqSection, FinalCta, Footer } from "@/components/site/bottom";
 
 import { faqs } from "@/lib/site-data";
@@ -21,6 +27,7 @@ export const Route = createFileRoute("/")({
         name: "keywords",
         content: "trading challenge, prop firm evaluation, simulated accounts, skill-based programs, educational purposes, bullish4ex",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Bullish4ex — Prop Firm Evaluation & Forex Trading Challenges" },
       {
         property: "og:description",
@@ -36,7 +43,11 @@ export const Route = createFileRoute("/")({
         content: "Skill-based programs and prop firm evaluations on simulated accounts. Learn and practice with clear risk-management rules.",
       },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/" }],
+    links: [
+      { rel: "canonical", href: "https://bullish4ex.com/" },
+      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: ARCHIVO_URL },
+      { rel: "preload", as: "image", href: HERO_IMG, fetchPriority: "high" },
+    ],
     scripts: [
       {
         type: "application/ld+json",
@@ -60,25 +71,34 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
-      <Navbar />
-      <main>
-        <Hero />
-        <PayoutRow />
-        <Pricing />
-        <HowItWorks />
-        <DashboardFeatures />
-        <Rewards />
-        <ScalingPlan />
-        <ComparePrograms />
-        <Stats />
-        <Markets />
-        <Comparison />
-        <FaqSection />
-        <SupportSection />
-        <FinalCta />
-      </main>
-      <Footer />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <EveryTradePage>
+        <OfferMarquee />
+        <main>
+          <EveryTradeHero />
+          <TradingCollage />
+          <div className="et-rest">
+            <Pricing />
+          </div>
+          <FundedMarquee />
+          <div className="et-rest">
+            <OfferPanel />
+            <PayoutRow />
+            <TraderVideos />
+            <HowItWorks />
+            <ComparePrograms />
+            <Stats />
+            <Markets />
+            <Comparison />
+            <FaqSection />
+            <SocialSection />
+            <FinalCta />
+          </div>
+        </main>
+        <div className="et-rest">
+          <Footer />
+        </div>
+      </EveryTradePage>
+    </MotionConfig>
   );
 }

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Zap, Clock, ListChecks, MonitorSmartphone, ShieldCheck } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 import { Pill, Reveal } from "./primitives";
 
 export const features = [
@@ -8,13 +9,14 @@ export const features = [
   { icon: Clock, t: "No Time Limits", d: "Take as long as you need to complete your evaluation." },
   { icon: ListChecks, t: "Clear Trading Rules", d: "Simple targets and drawdown limits, tracked live on your dashboard." },
   { icon: MonitorSmartphone, t: "Simulated Environment", d: "Practice on demo accounts only. No live market execution." },
-  { icon: ShieldCheck, t: "Secure Platform", d: "Secure crypto checkout with BTC, ETH, USDT and more." },
+  { icon: ShieldCheck, t: "Secure Platform", d: "Secure checkout by card or crypto." },
 ];
 
 /** "Why Bullish4ex" — numbered feature list (auto-advancing) with a visual for the active item. */
 export function Comparison() {
   const [active, setActive] = useState(0);
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setActive((a) => (a + 1) % features.length), 5000);
     return () => clearInterval(id);
   }, [active]);
@@ -26,7 +28,7 @@ export function Comparison() {
       <div className="mx-auto max-w-7xl px-5">
         <Reveal>
           <Pill>Why Bullish4ex</Pill>
-          <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">Built For Traders</h2>
+          <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl"><StencilTitle text="Built For Traders" /></h2>
         </Reveal>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">

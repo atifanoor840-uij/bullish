@@ -347,7 +347,7 @@ function NewChallenge() {
                   {base - total > 1 && <span className="text-base text-muted-foreground line-through">{price(base)}</span>}
                   <span className="font-display text-4xl font-bold tabular-nums">{price(total)}</span>
                 </p>
-                {plan?.model !== "Flex" && <p className="mt-1 text-xs text-muted-foreground">One-time fee{refundable && " · Refundable"}</p>}
+                {plan?.model !== "Flex" && <p className="mt-1 text-xs text-muted-foreground">One-time fee{refundable && ", refunded with your first payout"}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Payment method">
@@ -372,6 +372,14 @@ function NewChallenge() {
                 <Lock className="h-4 w-4" />Pay {price(total)}<ArrowRight className="h-4 w-4" />
               </Button>
               <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />You finish payment on a secure checkout page</p>
+              <div className="border-t border-white/[0.08] pt-4">
+                <p className="text-sm font-semibold">After you pay</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                  <li>We confirm your payment.</li>
+                  <li>Your {PLATFORM_META[platform].name} login is sent by email and shown in your dashboard.</li>
+                  <li>You start trading. There is no time limit.</li>
+                </ol>
+              </div>
             </Card>
           </div>
         )}

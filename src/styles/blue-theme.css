@@ -1,0 +1,71 @@
+/*
+ * Light blue theme: colours, font and fixes that let components written for the dark theme work on light panels.
+ * Used by the landing and info pages (.et-page), login / signup (.auth-page), certificate check (.verify-page)
+ * and the trader dashboard and admin CRM (.portal-app). Only /start keeps its own dark theme.
+ */
+@font-face {
+  font-family: "Archivo";
+  src: url("https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdnoLg.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+.blue-theme {
+  --bezel: #e6eefb;
+  --panel: #eef3fc;
+  --panel2: #e9f0fc;
+  --ink: #0a1633;
+  --pill: #0b1b3f;
+  --brand: #0057ff;
+  --line: #afc3e6;
+  --et-muted: #4a5878;
+
+  /* Existing components read these tokens. */
+  --radius: 1rem;
+  --background: #f2f6ff;
+  --surface-alt: var(--panel2);
+  --foreground: var(--ink);
+  --card: #fff;
+  --card-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-glow: var(--brand);
+  --primary-foreground: #fff;
+  --muted-foreground: var(--et-muted);
+  --border: #d3dff3;
+  --color-border: var(--border); /* default for borders without a colour class */
+  --ring: var(--brand);
+  --sidebar: #f7faff;
+  --profit: #047857;
+  --loss: #d0213f;
+  --gradient-gold: linear-gradient(var(--pill), var(--pill));
+  --shadow-gold: none;
+  /* The old theme draws lines and tints as see-through white; on light panels they must be see-through ink. */
+  --color-white: var(--ink);
+  --accent: #e3ecfd;
+  --accent-foreground: var(--ink);
+  --popover: #fff;
+  --popover-foreground: var(--ink);
+  --muted: #e3ecfd;
+  --secondary: #e9f0fc;
+  --secondary-foreground: var(--ink);
+  --input: #d3dff3;
+  /* Amber text must stay readable on white. */
+  --color-amber-500: #b45309;
+
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.blue-theme, .blue-theme :is(h1, h2, h3, h4, .font-display, .font-mono, .font-sans) {
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.blue-theme :is(a, button, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.blue-theme ::selection { background: var(--brand); color: #fff; }
+/* The logo mark has white pieces; on light backgrounds they are navy. */
+.blue-theme .logo-blue { content: url("/logo-mark-light.png"); filter: none; }
+.blue-theme .text-silver { background: none; color: var(--ink); }
+.blue-theme .text-gold { background: none; color: var(--brand); }
+.blue-theme a.bg-gold { border-radius: 999px; transition: background-color 0.2s; }
+.blue-theme a.bg-gold:hover { filter: none; scale: none; background-image: none; background-color: var(--brand); }
+/* Real white again on navy / coloured fills and white chips. */
+.blue-theme :is(.bg-gold, .bg-emerald-700, .bg-loss, .bg-white) { --color-white: #fff; }

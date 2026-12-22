@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Gift, Menu, Timer, X } from "lucide-react";
-import { navLinks, stats } from "@/lib/site-data";
+import { Check, Gift, Menu, Timer, X } from "lucide-react";
+import { assurances, navLinks, stats } from "@/lib/site-data";
 import { assets, changePct, fmtPrice, getQuote, useQuotes } from "@/lib/live-prices";
 import { Logo } from "@/components/site/primitives";
 import { useCatalog } from "./catalog";
@@ -208,6 +208,13 @@ export function StartHero() {
               How it works
             </a>
           </div>
+          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-white/80">
+            {assurances.map((a) => (
+              <li key={a} className="flex items-center gap-1.5">
+                <Check className="h-4 w-4 text-offer" aria-hidden /> {a}
+              </li>
+            ))}
+          </ul>
           <OfferCard />
         </div>
 

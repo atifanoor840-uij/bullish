@@ -689,12 +689,12 @@ function StatusChart({ account: a, info, days }: { account: TradingAccount; info
                   <stop offset="1" stopColor="var(--primary)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-              <XAxis dataKey="day" tickFormatter={(d: string) => fmtDate(d).replace(/, \d{4}$/, "")} tick={{ fontSize: 12, fill: "#a1a1aa" }} axisLine={false} tickLine={false} minTickGap={24} />
-              <YAxis domain={[lo - padY, hi + padY]} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: "#a1a1aa" }} axisLine={false} tickLine={false} width={56} />
+              <CartesianGrid stroke="var(--foreground)" strokeOpacity={0.07} vertical={false} />
+              <XAxis dataKey="day" tickFormatter={(d: string) => fmtDate(d).replace(/, \d{4}$/, "")} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} minTickGap={24} />
+              <YAxis domain={[lo - padY, hi + padY]} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={56} />
               <Tooltip
                 contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
-                labelStyle={{ color: "#a1a1aa" }}
+                labelStyle={{ color: "var(--muted-foreground)" }}
                 labelFormatter={(d) => fmtDate(String(d))}
                 formatter={(v, name) => [money(v), name === "balance" ? "Balance" : "Equity"]}
               />
@@ -703,7 +703,7 @@ function StatusChart({ account: a, info, days }: { account: TradingAccount; info
                 <ReferenceLine y={targetLevel} stroke="var(--profit)" strokeDasharray="5 5" label={{ value: "Profit target", position: "insideTopRight", fill: "var(--profit)", fontSize: 11 }} />
               )}
               <Area type="monotone" dataKey="balance" stroke="var(--primary)" strokeWidth={2} fill="url(#acct-balance)" />
-              <Line type="monotone" dataKey="equity" stroke="#a1a1aa" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+              <Line type="monotone" dataKey="equity" stroke="var(--muted-foreground)" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         )}

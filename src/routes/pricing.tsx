@@ -11,6 +11,7 @@ export const Route = createFileRoute("/pricing")({
         name: "description",
         content: "Compare Bullish4ex evaluation plans: 1-Step, 2-Step, Instant and Flex challenges on simulated accounts. Clear rules, transparent pricing.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Pricing & Evaluation Plans — Bullish4ex" },
       {
         property: "og:description",
@@ -27,12 +28,14 @@ export const Route = createFileRoute("/pricing")({
 
 function PricingPage() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="blue-theme et-page">
       <Navbar />
-      <main className="pt-16 md:pt-20">
+      <main className="et-rest et-static et-under-nav">
         <Pricing />
       </main>
-      <Footer />
+      <div className="et-rest et-static">
+        <Footer />
+      </div>
     </div>
   );
 }

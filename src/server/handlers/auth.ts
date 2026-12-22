@@ -1,6 +1,7 @@
 import { db, eq } from "../db";
 import { env } from "../env";
-import { audit, emailHtml, notify, sendEmail } from "../core";
+import { audit, notify, sendEmail } from "../core";
+import { emailHtml } from "../email-template";
 import {
   HttpError, body, clearSession, clientIp, currentUser, hashPassword, origin, publicUser, query, rand, randDigits, redirect,
   requireAdmin, requireUser, setSession, sha256Hex, str, type Ctx,

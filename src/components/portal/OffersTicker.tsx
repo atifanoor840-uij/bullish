@@ -75,7 +75,7 @@ export function OffersTicker({ offers, coupons }: { offers: Offer[]; coupons: Co
   const reps = Math.max(2, Math.ceil(8 / count) * 2);
   return (
     <div
-      className="fixed inset-x-0 top-0 z-40 flex items-center overflow-hidden border-b border-indigo-400/30 bg-gradient-to-r from-indigo-700 via-violet-700 to-indigo-700 text-white"
+      className="offers-ticker fixed inset-x-0 top-0 z-40 flex items-center overflow-hidden border-b border-indigo-400/30 bg-gradient-to-r from-indigo-700 via-violet-700 to-indigo-700 text-white"
       style={{ height: TICKER_HEIGHT }}
     >
       {/* shrink-0 everywhere: otherwise flex squeezes each copy to the viewport width and the copies overlap. */}

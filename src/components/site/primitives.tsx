@@ -1,6 +1,7 @@
 import { motion, useInView, animate } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { StencilTitle } from "@/components/landing/letters";
 
 export const fmt = (n: number) => "$" + n.toLocaleString("en-US");
 
@@ -8,7 +9,7 @@ export const fmt = (n: number) => "$" + n.toLocaleString("en-US");
 export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
   return (
     <motion.div
-      className={className}
+      className={`reveal ${className}`}
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
@@ -22,7 +23,7 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
 /** Small pill label, same style as the hero badge. */
 export function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-xs font-medium tracking-wide text-foreground/90 backdrop-blur">
+    <span className="site-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-xs font-medium tracking-wide text-foreground/90 backdrop-blur">
       <span className="flex h-3 w-3 items-center justify-center rounded-full bg-primary/25">
         <span className="h-1.5 w-1.5 rounded-full bg-primary" />
       </span>
@@ -40,7 +41,7 @@ export function SectionHead({
       <Reveal className="mb-14 grid items-end gap-6 md:grid-cols-[1.3fr_1fr]">
         <div>
           <Pill>{label}</Pill>
-          <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{title}</h2>
+          <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</h2>
         </div>
         <div className="md:pb-2">
           {sub && <p className="max-w-md text-base leading-relaxed text-muted-foreground">{sub}</p>}
@@ -52,7 +53,7 @@ export function SectionHead({
   return (
     <Reveal className="mx-auto mb-14 max-w-2xl text-center">
       <Pill>{label}</Pill>
-      <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{title}</h2>
+      <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</h2>
       {sub && <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">{sub}</p>}
       {aside}
     </Reveal>
@@ -124,7 +125,7 @@ export function Counter({ value, prefix = "", suffix = "", decimals = 0 }: { val
   const inView = useInView(ref, { once: true });
   const [v, setV] = useState(value);
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const c = animate(0, value, { duration: 2, ease: "easeOut", onUpdate: setV });
     return () => c.stop();
   }, [inView, value]);

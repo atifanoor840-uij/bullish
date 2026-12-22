@@ -42,11 +42,11 @@ export function TrendChart({ points, format, height = 260 }: { points: Point[]; 
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="white" strokeOpacity="0.04" />)}
-        <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="white" strokeOpacity="0.15" strokeDasharray="4 4" />
+        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--foreground)" strokeOpacity="0.04" />)}
+        <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="var(--foreground)" strokeOpacity="0.15" strokeDasharray="4 4" />
         <path d={`${line} L${W},${y(min)} L0,${y(min)} Z`} fill="url(#trend-fill)" />
         <path d={line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={H} stroke="white" strokeOpacity="0.2" vectorEffect="non-scaling-stroke" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={H} stroke="var(--foreground)" strokeOpacity="0.2" vectorEffect="non-scaling-stroke" />}
       </svg>
     </div>
   );
@@ -92,7 +92,7 @@ export function ScoreGauge({ value, label }: { value: number; label: string }) {
   return (
     <div className="relative mx-auto w-48">
       <svg viewBox="0 0 180 100" className="w-full">
-        <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="white" strokeOpacity="0.08" strokeWidth="12" strokeLinecap="round" />
+        <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="var(--foreground)" strokeOpacity="0.08" strokeWidth="12" strokeLinecap="round" />
         <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} />
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center">

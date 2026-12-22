@@ -1,3 +1,4 @@
+import { cached, uncache } from "../cache";
 import { db, eq } from "../db";
 import {
   PHASE, audit, comboItems, comboPriceOf, createStageAccount, decorateOffer, notify, offerCovers, offerLive, orderPlan, sizeLabel, stagesFor,
@@ -7,10 +8,13 @@ import type { DBAccount, DBChallengePlan, DBCoupon, DBOffer, DBOfferRedemption, 
 
 const MODELS = ["One Step", "Two Step", "Instant", "Flex"] as const;
 
+/** The CRM asks for `?fresh=1` so staff always see their latest edits. */
+const fresh = (ctx: Ctx) => query(ctx, "fresh") === "1";
+
 /* ---------------- pricing plans ---------------- */
 
-export async function listPricingPlans() {
-  const plans = await db.select<DBPricingPlan>("pricing_plans", {}, { order: "size.asc" });
+export async function listPricingPlans(ctx: Ctx) {
+  const plans = await cached("plans", () => db.select<DBPricingPlan>("pricing_plans", {}, { order: "size.asc" }), fresh(ctx));
   return { plans };
 }
 
@@ -35,6 +39,7 @@ export async function savePricingPlan(ctx: Ctx) {
     },
     "id",
   );
+  await uncache("plans");
   await audit(admin, "pricing_plan_save", id, "pricing_plan", `${model} ${size} → $${price}${realPrice ? ` (real: $${realPrice})` : ""}`);
   return { plan };
 }
@@ -44,6 +49,7 @@ export async function deletePricingPlan(ctx: Ctx) {
   const id = query(ctx, "id");
   if (!id) throw new HttpError(400, "id is required.");
   await db.remove("pricing_plans", { id: eq(id) });
+  await uncache("plans");
   await audit(admin, "pricing_plan_delete", id, "pricing_plan", `Deleted ${id}`);
   return {};
 }
@@ -87,8 +93,8 @@ export async function deletePlan(ctx: Ctx) {
 
 export const couponExpired = (c: DBCoupon) => !!c.expiresAt && new Date(c.expiresAt).getTime() < Date.now();
 
-export async function listCoupons() {
-  const coupons = await db.select<DBCoupon>("coupons", {}, { order: "createdAt.desc" });
+export async function listCoupons(ctx: Ctx) {
+  const coupons = await cached("coupons", () => db.select<DBCoupon>("coupons", {}, { order: "createdAt.desc" }), fresh(ctx));
   return { coupons: coupons.map((c) => ({ ...c, isExpired: couponExpired(c), status: couponExpired(c) ? "expired" : c.status })) };
 }
 
@@ -100,6 +106,7 @@ export async function saveCoupon(ctx: Ctx) {
   const [coupon] = await db.upsert<DBCoupon>("coupons", {
     code, discountPercent: pct, status: str(b.status) || "active", expiresAt: str(b.expiresAt) || null, createdAt: new Date().toISOString(),
   }, "code");
+  await uncache("coupons");
   await audit(admin, "coupon_save", code, "coupon", `${code} ${pct}%`);
   return { coupon };
 }
@@ -107,6 +114,7 @@ export async function saveCoupon(ctx: Ctx) {
 export async function deleteCoupon(ctx: Ctx) {
   await requireAdmin(ctx);
   await db.remove("coupons", { code: eq(query(ctx, "code").toUpperCase()) });
+  await uncache("coupons");
   return {};
 }
 
@@ -153,9 +161,12 @@ async function ensureDefaultComboOffer() {
   }
 }
 
-export async function listOffers() {
-  await ensureDefaultComboOffer();
-  const offers = await db.select<DBOffer>("offers", {}, { order: "createdAt.desc" });
+export async function listOffers(ctx: Ctx) {
+  const load = async () => {
+    await ensureDefaultComboOffer();
+    return db.select<DBOffer>("offers", {}, { order: "createdAt.desc" });
+  };
+  const offers = await cached("offers", load, fresh(ctx));
   return { offers: offers.map(decorateOffer) };
 }
 
@@ -187,6 +198,7 @@ export async function saveOffer(ctx: Ctx) {
     ? await db.update<DBOffer>("offers", { id: eq(id) }, row)
     : await db.insert<DBOffer>("offers", { ...row, id: `offer-${type}-${Date.now()}`, redeemedCount: 0, createdAt: now });
   if (!offer) throw new HttpError(404, "Offer not found.");
+  await uncache("offers");
   await audit(admin, "offer_save", offer.id, "offer", `${offer.name} saved`);
   return { offer: decorateOffer(offer) };
 }
@@ -198,6 +210,7 @@ export async function setOfferStatus(ctx: Ctx) {
   if (!["active", "paused"].includes(status)) throw new HttpError(400, "status must be active or paused.");
   const [offer] = await db.update<DBOffer>("offers", { id: eq(str(b.id)) }, { status: status as DBOffer["status"], updatedAt: new Date().toISOString() });
   if (!offer) throw new HttpError(404, "Offer not found.");
+  await uncache("offers");
   return { offer: decorateOffer(offer) };
 }
 
@@ -205,6 +218,7 @@ export async function deleteOffer(ctx: Ctx) {
   const admin = await requireAdmin(ctx);
   const id = query(ctx, "id");
   await db.remove("offers", { id: eq(id) });
+  await uncache("offers");
   await audit(admin, "offer_delete", id, "offer", `Deleted ${id}`);
   return {};
 }

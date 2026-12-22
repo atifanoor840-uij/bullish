@@ -13,6 +13,7 @@ export const Route = createFileRoute("/login")({
         name: "description",
         content: "Sign in to the Bullish4ex trader portal to monitor simulated trading challenge metrics, review evaluation objectives, and track performance payouts.",
       },
+      { name: "theme-color", content: "#e6eefb" },
       { property: "og:title", content: "Trader Portal Login — Bullish4ex" },
       {
         property: "og:description",
@@ -59,7 +60,7 @@ function LoginPage() {
   const ordering = /[?&](plan|combo)=/.test(next);
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Sign in to manage your accounts and payouts." ordering={ordering}>
+    <AuthLayout title="Welcome back" subtitle="Sign in to manage your accounts and payouts." orderingNext={ordering ? next : undefined}>
       <form onSubmit={handleSubmit} className="mt-7 space-y-4">
         <AuthError>{errorMsg}</AuthError>
         <AuthField id="email" label="Email" icon={<Mail />} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" />
