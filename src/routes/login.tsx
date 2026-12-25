@@ -19,11 +19,11 @@ export const Route = createFileRoute("/login")({
         property: "og:description",
         content: "Sign in to your Bullish4ex trader portal to manage your simulated trading challenges and track evaluation progress.",
       },
-      { property: "og:url", content: "https://bullish4ex.com/login" },
+      { property: "og:url", content: "https://www.bullish4ex.site/login" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/login" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/login" }],
   }),
   component: LoginPage,
 });

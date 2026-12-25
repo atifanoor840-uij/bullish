@@ -80,23 +80,23 @@ const Visa = () => (
   </Card>
 );
 
-export const paymentMethods: { name: string; Icon: () => ReactNode }[] = [
+export const paymentMethods: { name: string; Icon: () => ReactNode; card?: true }[] = [
   { name: "Bitcoin", Icon: BTC },
   { name: "USDT", Icon: USDT },
   { name: "Litecoin", Icon: LTC },
   { name: "TRON", Icon: TRON },
   { name: "USDC", Icon: USDC },
-  { name: "Apple Pay", Icon: ApplePay },
-  { name: "Google Pay", Icon: GooglePay },
-  { name: "Mastercard", Icon: Mastercard },
-  { name: "Visa", Icon: Visa },
+  { name: "Apple Pay", Icon: ApplePay, card: true },
+  { name: "Google Pay", Icon: GooglePay, card: true },
+  { name: "Mastercard", Icon: Mastercard, card: true },
+  { name: "Visa", Icon: Visa, card: true },
 ];
 
-/** Row of accepted-payment logos on white chips (used under the pricing CTA). */
-export function PaymentIcons({ className = "" }: { className?: string }) {
+/** Row of accepted-payment logos on white chips (used under the pricing CTA). `card={false}` leaves out the card logos. */
+export function PaymentIcons({ className = "", card = true }: { className?: string; card?: boolean }) {
   return (
     <div className={`flex flex-wrap items-center justify-center gap-1.5 ${className}`}>
-      {paymentMethods.map(({ name, Icon }) => (
+      {paymentMethods.filter((m) => card || !m.card).map(({ name, Icon }) => (
         <span key={name} title={name} className="flex h-8 items-center justify-center rounded-md bg-white px-1.5 shadow-sm [&_svg]:h-6">
           <Icon />
           <span className="sr-only">{name}</span>

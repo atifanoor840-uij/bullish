@@ -11,6 +11,7 @@ import {
 import { computeCheckoutTotal, propApi, type Coupon, type Offer, type PricingPlan } from "@/lib/propApi";
 import { bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic } from "@/lib/offers";
 import { price, sizeLabel } from "@/lib/portal";
+import { bullishIdForPrice } from "@/lib/bullishCheckout";
 import { useHideChatOffer } from "@/hooks/use-hide-chat-offer";
 
 export const MODEL_OF: Record<PlanType, PricingPlan["model"]> = { "1-Step": "One Step", "2-Step": "Two Step", "Instant": "Instant", Flex: "Flex" };
@@ -113,6 +114,8 @@ export function Pricing() {
   // Same formula as checkout, so the price never goes up after sign-up.
   const totalOf = (p: PricingPlan) => computeCheckoutTotal({ catalogPrice: p.price, discountPercent: discountFor(p, coupon?.discountPercent) });
   const total = combo ? comboPriceOf(combo) : plan ? totalOf(plan) : 0;
+  // Same rule as checkout: card only when it can charge exactly this total.
+  const cardAvailable = !!bullishIdForPrice(total);
   const bogo = plan && bogoFor(catalog?.offers ?? [], plan.model, plan.size)[0];
   const title = combo ? combo.name : plan ? `${plan.model === "Flex" ? "Pay After Pass" : PLAN_TYPE[plan.model]} · ${sizeLabel(plan.size)}` : "";
   const query = new URLSearchParams(
@@ -194,8 +197,8 @@ export function Pricing() {
                 <p className="text-center text-sm text-muted-foreground">
                   Already have an account? <a href={`/login?next=${next}`} className="font-semibold text-primary hover:underline">Sign in</a>
                 </p>
-                <PaymentIcons />
-                <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" />Secure checkout by card or crypto</p>
+                <PaymentIcons card={cardAvailable} />
+                <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" />{cardAvailable ? "Secure checkout by card or crypto" : "Secure checkout by crypto"}</p>
               </div>
             )}
           </div>

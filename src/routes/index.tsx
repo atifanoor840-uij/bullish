@@ -34,8 +34,8 @@ export const Route = createFileRoute("/")({
         content: "Skill-based trading evaluations on simulated accounts. Practice disciplined risk management with virtual funds.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://bullish4ex.com/" },
-      { property: "og:image", content: "https://bullish4ex.com/hero-candle.webp" },
+      { property: "og:url", content: "https://www.bullish4ex.site/" },
+      { property: "og:image", content: "https://www.bullish4ex.site/hero-candle.webp" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Bullish4ex — Skill-Based Trading Evaluations" },
       {
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/")({
       },
     ],
     links: [
-      { rel: "canonical", href: "https://bullish4ex.com/" },
+      { rel: "canonical", href: "https://www.bullish4ex.site/" },
       { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: ARCHIVO_URL },
       { rel: "preload", as: "image", href: HERO_IMG, fetchPriority: "high" },
     ],

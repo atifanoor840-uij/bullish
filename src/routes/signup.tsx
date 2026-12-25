@@ -21,11 +21,11 @@ export const Route = createFileRoute("/signup")({
         property: "og:description",
         content: "Join Bullish4ex today. Complete your trading evaluation on simulated accounts for educational purposes.",
       },
-      { property: "og:url", content: "https://bullish4ex.com/signup" },
+      { property: "og:url", content: "https://www.bullish4ex.site/signup" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/signup" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/signup" }],
   }),
   component: SignupPage,
 });

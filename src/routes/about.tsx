@@ -15,10 +15,10 @@ export const Route = createFileRoute("/about")({
       { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "About Bullish 4ex" },
       { property: "og:description", content: "Company information, operating history and the agreement between Bullish 4ex and FOR2FEET LIMITED." },
-      { property: "og:url", content: "https://bullish4ex.com/about" },
+      { property: "og:url", content: "https://www.bullish4ex.site/about" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/about" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/about" }],
   }),
   component: AboutPage,
 });

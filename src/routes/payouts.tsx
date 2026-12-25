@@ -16,10 +16,10 @@ export const Route = createFileRoute("/payouts")({
       },
       { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "Payout Certificates — Bullish4ex" },
-      { property: "og:url", content: "https://bullish4ex.com/payouts" },
+      { property: "og:url", content: "https://www.bullish4ex.site/payouts" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/payouts" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/payouts" }],
   }),
   component: PayoutsPage,
 });

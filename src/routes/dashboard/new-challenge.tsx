@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Bitcoin, CreditCard, Lock, ShieldCheck, Tag, X } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Loading, Note, PageHeader, cx, useApi } from "@/components/portal/ui";
 import { PayOrder } from "@/components/portal/Checkout";
+import { CoinPicker, useCoin } from "@/components/portal/CoinPicker";
+import { DealBanner, DealTimer } from "@/components/portal/DealUrgency";
+import { dealFor } from "@/lib/deal";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
 import { fmtDate, money, price, sizeLabel } from "@/lib/portal";
 import {
@@ -147,6 +150,7 @@ function NewChallenge() {
   const cardAvailable = !!bullishIdForPrice(totalFor("Card"));
   const payMethod: Method = method === "Card" && !cardAvailable ? "Crypto" : method;
   const total = totalFor(payMethod);
+  const coin = useCoin(total);
   const base = plan ? plan.price * (weekend ? 1.2 : 1) : total;
   // 0 when the size has no crypto discount, or when rounding up cancels it (e.g. the $9 Flex price).
   const cryptoOff = plan && totalFor("Crypto") < totalFor("Card") ? cryptoDiscountFor(plan.size) : 0;
@@ -206,7 +210,7 @@ function NewChallenge() {
         num_items: combo ? items.length : 1,
       });
       try {
-        const { checkoutUrl } = await propApi.orders.pay(order.id, platform);
+        const { checkoutUrl } = await propApi.orders.pay(order.id, platform, payMethod === "Crypto" ? coin.coin : undefined);
         trackPixel("AddPaymentInfo", { content_name: `Order ${order.id}`, value: order.amountPaid, currency: "USD", payment_method: payMethod });
         window.location.href = checkoutUrl;
       } catch (e) {
@@ -240,6 +244,7 @@ function NewChallenge() {
     );
   }
 
+  const deal = productId ? dealFor({ coupon, offer: combo ?? bogo }) : null;
   const refundable = plan?.model === "One Step" || plan?.model === "Two Step";
   const title = combo ? combo.name : plan ? `${plan.model === "Flex" ? "Pay After Pass" : PLAN_TYPE[plan.model]} · ${sizeLabel(plan.size)}` : "";
   const methods: { id: Method; sub: string; icon: ReactNode; disabled?: boolean }[] = [
@@ -250,6 +255,7 @@ function NewChallenge() {
   return (
     <>
       <PageHeader title="Buy a challenge" subtitle="Pick a program, choose your size and check out." />
+      {deal && <DealBanner deal={deal} saving={base - total} onEnd={() => void reload()} />}
 
       <div className={cx("grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]", productId && "pb-20 lg:pb-0")}>
         <Card className="space-y-7 p-4 sm:p-6">
@@ -336,6 +342,7 @@ function NewChallenge() {
                   <span className="font-display text-4xl font-bold tabular-nums">{price(total)}</span>
                 </p>
                 {plan?.model !== "Flex" && <p className="mt-1 text-xs text-muted-foreground">One-time fee{refundable && ", refunded with your first payout"}</p>}
+                {deal && <DealTimer deal={deal} className="mt-3" />}
               </div>
 
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Payment method">
@@ -349,6 +356,8 @@ function NewChallenge() {
                   );
                 })}
               </div>
+
+              {payMethod === "Crypto" && <CoinPicker {...coin} />}
 
               <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
                 <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErr(""); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />
@@ -378,7 +387,8 @@ function NewChallenge() {
         <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 border-t border-white/10 bg-card px-4 py-2.5 lg:hidden">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs text-muted-foreground">{title}</span>
-            <span className="font-display text-lg leading-6 font-bold">{price(total)}</span>
+            <span className="block font-display text-lg leading-6 font-bold">{price(total)}</span>
+            {deal && <span className="block"><DealTimer deal={deal} /></span>}
           </span>
           <Button variant="primary" onClick={() => summary?.scrollIntoView({ behavior: "smooth", block: "start" })}>Checkout<ArrowRight className="h-4 w-4" /></Button>
         </div>

@@ -20,11 +20,11 @@ export const Route = createFileRoute("/contact")({
         property: "og:description",
         content: "Contact Bullish 4ex trader support for challenge inquiries, payouts, platform setup, and account verification.",
       },
-      { property: "og:url", content: "https://bullish4ex.com/contact" },
+      { property: "og:url", content: "https://www.bullish4ex.site/contact" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/contact" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/contact" }],
   }),
   component: ContactPage,
 });

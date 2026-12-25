@@ -7,4 +7,4 @@ Disallow: /api/*
 Disallow: /dashboard
 Disallow: /dashboard/*
 
-Sitemap: https://bullish4ex.com/sitemap.xml
+Sitemap: https://www.bullish4ex.site/sitemap.xml

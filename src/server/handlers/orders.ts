@@ -9,6 +9,7 @@ import { HttpError, body, hmacHex, isAdmin, json, numv, origin, query, requireAd
 import { couponExpired } from "./catalog";
 import { bullishCheckoutUrl, bullishIdForPrice } from "../../lib/bullishCheckout";
 import { cryptoDiscountFor } from "../../lib/cryptoDiscount";
+import { CRYPTO_COINS } from "../../lib/cryptoCoins";
 import type { DBAccount, DBAffiliate, DBCoupon, DBOffer, DBOrder, DBPricingPlan, DBReferral } from "../types";
 
 export async function listOrders(ctx: Ctx) {
@@ -211,7 +212,14 @@ export async function payOrder(ctx: Ctx) {
   if (!order || order.userId !== user.id) throw new HttpError(404, "Order not found.");
   if (order.status !== "Pending") throw new HttpError(400, "This order is not awaiting payment.");
   const platform = ["MT4", "MT5", "cTrader"].includes(str(b.platform)) ? str(b.platform) : "MT5";
-  const method = order.paymentMethod.toLowerCase();
+  // Coin picked at checkout: the gateway then opens straight on its address. Without one, the buyer picks there.
+  const coin = CRYPTO_COINS.find((c) => c.id === str(b.coin))?.id;
+  let method = order.paymentMethod.toLowerCase();
+  // A card order whose total has no card product can never be paid by card: let it be paid with crypto instead.
+  if (method.includes("card") && !bullishIdForPrice(order.amountPaid) && str(b.coin)) {
+    await db.update("orders", { id: eq(order.id) }, { paymentMethod: "Crypto", updatedAt: new Date().toISOString() });
+    method = "crypto";
+  }
   if (method.includes("crypto qr")) throw new HttpError(400, "Submit your crypto payment proof instead.");
   if (method.includes("crypto") || method.includes("nowpayments")) {
     if (!env.nowpayments.apiKey) throw new HttpError(503, "Crypto payments are not configured yet (NOWPAYMENTS_API_KEY).");
@@ -223,11 +231,12 @@ export async function payOrder(ctx: Ctx) {
       body: JSON.stringify({
         price_amount: Number(order.amountPaid.toFixed(2)),
         price_currency: "usd",
+        ...(coin ? { pay_currency: coin } : {}),
         order_id: order.id,
         order_description: `Bullish 4ex ${planName} challenge (${platform})`,
         ipn_callback_url: `${origin}/api/orders/pay/nowpayments-webhook`,
         success_url: `${origin}/dashboard/orders?paid=${encodeURIComponent(order.id)}`,
-        cancel_url: `${origin}/dashboard/orders`,
+        cancel_url: `${origin}/dashboard/orders?pay=${encodeURIComponent(order.id)}`,
       }),
     });
     const data = (await res.json().catch(() => ({}))) as { id?: string | number; invoice_url?: string; message?: string };
@@ -238,10 +247,8 @@ export async function payOrder(ctx: Ctx) {
   }
   if (method.includes("card")) {
     const planName = (await withPlanNames([order]))[0]?.planName ?? (await orderPlan(order)).planName;
-    const plan = await db.one<DBPricingPlan>("pricing_plans", { id: eq(order.planId) });
-    // Activation and combo orders must be charged their own fixed amount, never the single plan's catalog price.
-    const fixedAmountOrder = !!activationAccountId(order.id) || !!comboOfferId(order);
-    const productId = fixedAmountOrder ? bullishIdForPrice(order.amountPaid) : bullishIdForPrice(order.amountPaid, Number(plan?.price));
+    // Only ever charge the order's own total, never the plan's undiscounted catalog price.
+    const productId = bullishIdForPrice(order.amountPaid);
     if (!productId) throw new HttpError(400, `Card payment is not available for $${order.amountPaid.toFixed(2)}. Please pay with crypto.`);
     const gatewayRef = `bullish:${productId}:platform=${platform}`;
     await db.update("orders", { id: eq(order.id) }, { gatewayRef, updatedAt: new Date().toISOString() });

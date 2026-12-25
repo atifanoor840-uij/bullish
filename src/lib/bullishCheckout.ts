@@ -35,14 +35,8 @@ export const BULLISH_PRODUCTS: { id: string; price: number }[] = [
   { id: "126", price: 69 },
   { id: "127", price: 29 },
   { id: "128", price: 119 },
-  { id: "129", price: 6 },
-  { id: "130", price: 15 },
-  { id: "131", price: 36 },
-  { id: "132", price: 42 },
-  { id: "133", price: 99 },
-  { id: "134", price: 111 },
-  { id: "135", price: 141 },
-  { id: "136", price: 243 },
+  // Ids 129-136 ($6, $15, $36, $42, $99, $111, $141, $243) do not exist on the card checkout: it answers
+  // 404 "Course not found". Keep them out until they do, so buyers are never sent to an error page.
 ];
 
 /** First Bullish product id priced at exactly `amount` (rounded to whole dollars), if any. */

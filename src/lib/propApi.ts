@@ -147,6 +147,8 @@ export const propApi = {
     saveCoupon: (b: { code: string; discountPercent: number; status?: string; expiresAt?: string }) => post<{ coupon: Coupon }>("/api/coupons", b),
     deleteCoupon: (code: string) => del(`/api/coupons${q({ code })}`),
     offers: () => get<{ success: true; offers: Offer[] }>(`/api/offers${fresh()}`),
+    /** Smallest payment (USD) the crypto gateway accepts, per coin id. */
+    coinMins: () => get<{ success: true; mins: Record<string, number | null> }>("/api/crypto-coins"),
     saveOffer: (b: Partial<Offer> & { name: string; type: Offer["type"] }) => post<{ offer: Offer }>("/api/offers", b),
     setOfferStatus: (id: string, status: "active" | "paused") => patch<{ offer: Offer }>("/api/offers", { id, status }),
     deleteOffer: (id: string) => del(`/api/offers${q({ id })}`),
@@ -159,8 +161,8 @@ export const propApi = {
     list: () => get<{ success: true; orders: Order[] }>("/api/orders"),
     create: (b: { planId: string; paymentMethod: string; couponUsed?: string; offerId?: string; useReferralBalance?: boolean; weekendHoldingAddon?: boolean; expectedAmount?: number }) =>
       post<{ success: true; order: Order }>("/api/orders", b),
-    pay: (orderId: string, platform: "MT4" | "MT5" | "cTrader" = "MT5", locale = "en") =>
-      post<{ success: true; provider: string; checkoutUrl: string; gatewayRef: string }>("/api/orders/pay", { orderId, platform, locale }),
+    pay: (orderId: string, platform: "MT4" | "MT5" | "cTrader" = "MT5", coin?: string) =>
+      post<{ success: true; provider: string; checkoutUrl: string; gatewayRef: string }>("/api/orders/pay", { orderId, platform, ...(coin ? { coin } : {}) }),
     submitManualPayment: (b: { orderId: string; walletId: string; txid: string; screenshot: File }) => {
       const form = new FormData();
       form.set("orderId", b.orderId); form.set("walletId", b.walletId); form.set("txid", b.txid); form.set("screenshot", b.screenshot);

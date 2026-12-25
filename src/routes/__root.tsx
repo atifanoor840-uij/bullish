@@ -99,8 +99,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         property: "og:description",
         content: "Skill-based trading evaluations and simulated accounts for educational purposes. Learn and practice with clear risk-management rules.",
       },
-      { property: "og:url", content: "https://bullish4ex.com" },
-      { property: "og:image", content: "https://bullish4ex.com/hero-candle.webp" },
+      { property: "og:url", content: "https://www.bullish4ex.site" },
+      { property: "og:image", content: "https://www.bullish4ex.site/hero-candle.webp" },
       { property: "og:image:alt", content: "Bullish4ex Simulated Trading Evaluation Platform" },
       { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -110,10 +110,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "twitter:description",
         content: "Complete a skill-based trading evaluation on simulated accounts. Track your progress and learn at your own pace.",
       },
-      { name: "twitter:image", content: "https://bullish4ex.com/hero-candle.webp" },
+      { name: "twitter:image", content: "https://www.bullish4ex.site/hero-candle.webp" },
     ],
     links: [
-      { rel: "canonical", href: "https://bullish4ex.com" },
+      { rel: "canonical", href: "https://www.bullish4ex.site" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -147,29 +147,29 @@ function RootShell({ children }: { children: ReactNode }) {
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": "https://bullish4ex.com/#organization",
+                  "@id": "https://www.bullish4ex.site/#organization",
                   "name": "Bullish4ex",
-                  "url": "https://bullish4ex.com",
-                  "logo": "https://bullish4ex.com/logo-mark.png",
+                  "url": "https://www.bullish4ex.site",
+                  "logo": "https://www.bullish4ex.site/logo-mark.png",
                   "description": "Educational platform providing skill-based trading evaluations and simulated accounts for traders who want to build disciplined trading habits.",
                   "contactPoint": {
                     "@type": "ContactPoint",
                     "contactType": "Customer Support",
-                    "url": "https://bullish4ex.com/contact"
+                    "url": "https://www.bullish4ex.site/contact"
                   }
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://bullish4ex.com/#website",
-                  "url": "https://bullish4ex.com",
+                  "@id": "https://www.bullish4ex.site/#website",
+                  "url": "https://www.bullish4ex.site",
                   "name": "Bullish4ex",
-                  "publisher": { "@id": "https://bullish4ex.com/#organization" },
+                  "publisher": { "@id": "https://www.bullish4ex.site/#organization" },
                   "description": "Skill-based prop firm evaluations and trading challenges for educational purposes."
                 },
                 {
                   "@type": "EducationalOrganization",
                   "name": "Bullish4ex Trader Evaluation Programs",
-                  "url": "https://bullish4ex.com",
+                  "url": "https://www.bullish4ex.site",
                   "description": "Educational trading evaluations and simulated accounts designed to help traders demonstrate disciplined risk management."
                 }
               ]

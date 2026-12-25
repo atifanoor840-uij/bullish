@@ -17,11 +17,11 @@ export const Route = createFileRoute("/pricing")({
         property: "og:description",
         content: "Pick a skill-based trading evaluation that fits you. Transparent pricing on simulated accounts.",
       },
-      { property: "og:url", content: "https://bullish4ex.com/pricing" },
+      { property: "og:url", content: "https://www.bullish4ex.site/pricing" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/pricing" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/pricing" }],
   }),
   component: PricingPage,
 });

@@ -5,6 +5,8 @@ import { propApi } from "@/lib/propApi";
 import { money } from "@/lib/portal";
 import { trackPixel } from "@/lib/metaPixel";
 import { purchaseEventId } from "@/lib/purchaseEvent";
+import { bullishIdForPrice } from "@/lib/bullishCheckout";
+import { CoinPicker, useCoin } from "./CoinPicker";
 
 /** Firm deposit wallets for manual "Crypto QR" payments. Set the VITE_WALLET_* env vars. */
 export const WALLETS = [
@@ -23,12 +25,20 @@ export function PayOrder({ orderId, amount, paymentMethod, platform = "MT5", onD
   const [txid, setTxid] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const { busy, note, run } = useAction();
+  const coin = useCoin(amount);
+  const isCard = paymentMethod.toLowerCase().includes("card");
+  // Older card orders can have a total the card checkout does not sell: those are paid with crypto.
+  const card = isCard && !!bullishIdForPrice(amount);
   const w = WALLETS.find((x) => x.id === wallet)!;
 
   if (!manual) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">You will be redirected to our secure {paymentMethod.toLowerCase().includes("card") ? "card" : "crypto"} payment page to pay <strong className="text-foreground">{money(amount)}</strong>.</p>
+        <p className="text-sm text-muted-foreground">
+          {isCard && !card && "Card is not available for this total, but you can pay this order with crypto. "}
+          You will be redirected to our secure {card ? "card" : "crypto"} payment page to pay <strong className="text-foreground">{money(amount)}</strong>.
+        </p>
+        {!card && <CoinPicker {...coin} />}
         <Button
           variant="primary"
           busy={busy === "pay"}
@@ -37,9 +47,9 @@ export function PayOrder({ orderId, amount, paymentMethod, platform = "MT5", onD
               content_name: `Order ${orderId}`,
               value: amount,
               currency: "USD",
-              payment_method: paymentMethod,
+              payment_method: card ? paymentMethod : "Crypto",
             });
-            const { checkoutUrl } = await propApi.orders.pay(orderId, platform);
+            const { checkoutUrl } = await propApi.orders.pay(orderId, platform, card ? undefined : coin.coin);
             window.location.href = checkoutUrl;
           })}
         >

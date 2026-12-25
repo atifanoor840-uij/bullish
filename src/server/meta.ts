@@ -76,7 +76,7 @@ export async function trackDeliveredPurchase(order: DBOrder, planName: string) {
     if (!(value > 0)) return;
     const eventId = purchaseEventId(order.id);
     const user = await db.one<DBUser>("users", { id: eq(order.userId) });
-    const eventSourceUrl = `${env.appUrl || "https://bullish4ex.site"}/dashboard/orders`;
+    const eventSourceUrl = `${env.appUrl || "https://www.bullish4ex.site"}/dashboard/orders`;
     try {
       await db.insert("pixel_events", {
         id: eventId, eventName: "Purchase", eventId, source: "capi", status: "failed", error: "Not sent yet", pixelId: META_PIXEL_ID,

@@ -19,11 +19,11 @@ export const Route = createFileRoute("/rules")({
         property: "og:description",
         content: "Learn the transparent evaluation rules, drawdown metrics, and performance payout guidelines for Bullish4ex simulated trading challenges.",
       },
-      { property: "og:url", content: "https://bullish4ex.com/rules" },
+      { property: "og:url", content: "https://www.bullish4ex.site/rules" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://bullish4ex.com/rules" }],
+    links: [{ rel: "canonical", href: "https://www.bullish4ex.site/rules" }],
   }),
   component: RulesPage,
 });

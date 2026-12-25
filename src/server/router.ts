@@ -13,6 +13,7 @@ import * as kyc from "./handlers/kyc";
 import * as partners from "./handlers/partners";
 import * as admin from "./handlers/admin";
 import * as followups from "./handlers/followups";
+import * as crypto from "./handlers/crypto";
 
 type Handler = (ctx: Ctx) => Promise<Response | Record<string, unknown>>;
 
@@ -39,6 +40,7 @@ const routes: Record<string, Handler> = {
   "GET /coupons": catalog.listCoupons,
   "POST /coupons": catalog.saveCoupon,
   "DELETE /coupons": catalog.deleteCoupon,
+  "GET /crypto-coins": crypto.listCoinMins,
   "GET /offers": catalog.listOffers,
   "POST /offers": catalog.saveOffer,
   "PATCH /offers": catalog.setOfferStatus,
