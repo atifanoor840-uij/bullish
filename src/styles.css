@@ -332,7 +332,22 @@
 @keyframes loader-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes loader-pulse { 50% { opacity: 0.45; } }
 .loader-in { animation: loader-in 0.3s ease-out 0.15s both; }
-.loader-ring { animation: spin 1.1s linear infinite; }
+@keyframes skeleton-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.skeleton {
+  --bone: color-mix(in oklab, var(--foreground) 8%, transparent);
+  background: linear-gradient(100deg, var(--bone) 40%, color-mix(in oklab, var(--foreground) 16%, transparent) 50%, var(--bone) 60%) 100% 0 / 300% 100%;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+@keyframes loader-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.loader-bar {
+  display: block; width: 10rem; height: 3px; overflow: hidden; border-radius: 9999px;
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+.loader-bar::after {
+  content: ""; display: block; width: 40%; height: 100%; border-radius: inherit;
+  background: var(--primary); animation: loader-bar 1.3s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .loader-ring { animation: loader-pulse 2s ease-in-out infinite; }
+  .skeleton { animation: loader-pulse 2s ease-in-out infinite; }
+  .loader-bar::after { width: 100%; animation: loader-pulse 2s ease-in-out infinite; }
 }

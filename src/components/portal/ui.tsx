@@ -251,35 +251,50 @@ export function SearchInput({ value, onChange, placeholder = "Search…" }: { va
 
 /* ---------------- feedback ---------------- */
 
+/** Skeleton placeholder shown while a section loads. The label is for screen readers. */
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <div role="status" className="loader-in flex flex-col items-center justify-center gap-4 py-16 text-center text-sm text-muted-foreground">
-      <LogoSpinner />
-      {label}
+    <div role="status" className="loader-in p-5 sm:p-6">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden>
+        <Bone className="h-5 w-40" />
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={cx("rounded-xl border border-foreground/[0.07] p-4", i > 1 && "hidden lg:block")}>
+              <Bone className="h-3 w-3/5" />
+              <Bone className="mt-3 h-6 w-4/5" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 divide-y divide-foreground/[0.07]">
+          {["w-3/5", "w-2/5", "w-1/2", "w-2/5"].map((w, i) => (
+            <div key={i} className="flex items-center gap-4 py-4">
+              <Bone className="h-9 w-9 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Bone className={cx("h-3.5", w)} />
+                <Bone className="h-3 w-1/4" />
+              </div>
+              <Bone className="h-6 w-16 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Brand mark inside a rotating progress ring. */
-function LogoSpinner({ large = false }: { large?: boolean }) {
-  return (
-    <span aria-hidden className={cx("relative flex items-center justify-center", large ? "h-24 w-24" : "h-14 w-14")}>
-      <svg viewBox="0 0 48 48" fill="none" className="loader-ring absolute inset-0 h-full w-full text-primary">
-        <circle cx="24" cy="24" r="22" stroke="currentColor" strokeOpacity="0.14" strokeWidth="2" />
-        <circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" pathLength="100" strokeDasharray="28 72" />
-      </svg>
-      <LogoMark className={large ? "h-11 w-auto" : "h-6 w-auto"} />
-    </span>
-  );
+function Bone({ className }: { className?: string }) {
+  return <div className={cx("skeleton rounded-md", className)} />;
 }
 
 /** Full-page loader shown while the session is being checked. */
 export function PageLoader({ label }: { label: string }) {
   return (
     <div role="status" className="loader-in flex flex-col items-center text-center">
-      <LogoSpinner large />
+      <LogoMark className="h-12 w-auto" />
       <p aria-hidden className="mt-6 font-display text-xl font-extrabold tracking-tight text-foreground">BULLISH<span className="text-primary">4</span>EX</p>
       <p className="mt-1.5 text-sm text-muted-foreground">{label}</p>
+      <span aria-hidden className="loader-bar mt-6" />
     </div>
   );
 }
