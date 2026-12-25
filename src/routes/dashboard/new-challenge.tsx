@@ -5,7 +5,6 @@ import { Button, Card, EmptyState, ErrorNote, Loading, Note, PageHeader, cx, use
 import { PayOrder } from "@/components/portal/Checkout";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
 import { fmtDate, money, price, sizeLabel } from "@/lib/portal";
-import { getPlan } from "@/lib/site-data";
 import {
   BundleGrid, DEFAULT_SIZE, PLAN_TYPE, PickerSection, ProgramTabs, Row, SizeGrid, TypeTabs, activeModel, discountFor, optionCls, pickSize, plansOf,
   type Model, type Program,
@@ -241,7 +240,6 @@ function NewChallenge() {
     );
   }
 
-  const objectives = plan ? getPlan(PLAN_TYPE[plan.model], plan.size).objectives : [];
   const refundable = plan?.model === "One Step" || plan?.model === "Two Step";
   const title = combo ? combo.name : plan ? `${plan.model === "Flex" ? "Pay After Pass" : PLAN_TYPE[plan.model]} · ${sizeLabel(plan.size)}` : "";
   const methods: { id: Method; sub: string; icon: ReactNode; disabled?: boolean }[] = [
@@ -287,21 +285,11 @@ function NewChallenge() {
           </PickerSection>
 
           {plan && (
-            <>
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-background p-4 text-sm">
-                <input type="checkbox" checked={weekend} onChange={(e) => { setWeekend(e.target.checked); setErr(""); }} className="h-[18px] w-[18px] shrink-0 accent-[var(--primary)]" />
-                <span className="flex-1"><span className="font-semibold">Weekend holding</span> <span className="text-muted-foreground">Keep trades open over the weekend</span></span>
-                <span className="text-muted-foreground">+20%</span>
-              </label>
-
-              <PickerSection title="Account rules">
-                <div className="grid gap-x-8 gap-y-2.5 rounded-xl border border-white/10 bg-background p-4 sm:grid-cols-2">
-                  {objectives.map((o) => (
-                    <Row key={o.label} label={o.label} value={o.pct !== undefined ? `${o.pct}% · ${money((plan.size * o.pct) / 100, 0)}` : o.text} />
-                  ))}
-                </div>
-              </PickerSection>
-            </>
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-background p-4 text-sm">
+              <input type="checkbox" checked={weekend} onChange={(e) => { setWeekend(e.target.checked); setErr(""); }} className="h-[18px] w-[18px] shrink-0 accent-[var(--primary)]" />
+              <span className="flex-1"><span className="font-semibold">Weekend holding</span> <span className="text-muted-foreground">Keep trades open over the weekend</span></span>
+              <span className="text-muted-foreground">+20%</span>
+            </label>
           )}
         </Card>
 
