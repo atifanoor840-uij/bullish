@@ -883,7 +883,7 @@ function HistoryTab({ account: a, trades, cycle }: { account: TradingAccount; tr
   const avgProfit = winners.length ? grossProfit / winners.length : 0;
   const avgLoss = losers.length ? grossLoss / losers.length : 0;
 
-  const dateInput = "w-[7.5rem] bg-transparent text-xs text-foreground [color-scheme:dark] focus:outline-none";
+  const dateInput = "w-[7.5rem] bg-transparent text-xs text-foreground focus:outline-none";
 
   return (
     <div className="flex flex-col gap-4">

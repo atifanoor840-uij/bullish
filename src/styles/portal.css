@@ -23,7 +23,7 @@ body:has(.portal-app) { background: #e6eefb; }
 /* Titles, buttons and tabs */
 .portal-app .page-title { font-size: clamp(28px, 3vw, 40px); line-height: 1; font-weight: 720; letter-spacing: -0.035em; text-transform: uppercase; }
 .portal-app .portal-btn { border-radius: 999px; font-weight: 560; }
-.portal-app .portal-btn.bg-gold:hover { filter: none; background-image: none; background-color: var(--brand); }
+.portal-app .portal-btn.bg-gold:hover { filter: none; background-image: none; background-color: var(--brand-fill); }
 .portal-app .portal-tab { border-radius: 999px; }
 .portal-app .portal-tab[aria-selected="true"] { border-color: transparent; background: var(--pill); color: #fff; --muted-foreground: #b9c8ea; }
 .portal-app .portal-tabs { width: fit-content; max-width: 100%; border-radius: 999px; background: var(--card); }

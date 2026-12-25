@@ -11,10 +11,10 @@ export const YOUTUBE_URL = "https://www.youtube.com/@Bullish4EX";
 
 /**
  * Social media links on the landing page.
- * TODO before going live: Discord, Facebook and Instagram are guessed addresses, replace them with the official ones.
+ * TODO before going live: Facebook and Instagram are guessed addresses, replace them with the official ones.
  */
 export const socials = {
-  Discord: "https://discord.gg/bullish4ex",
+  Discord: "https://discord.gg/BJw4yAYMCC",
   YouTube: YOUTUBE_URL,
   Facebook: "https://www.facebook.com/bullish4ex",
   Instagram: "https://www.instagram.com/bullish4ex",

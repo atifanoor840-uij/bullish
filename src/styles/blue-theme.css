@@ -18,6 +18,8 @@
   --ink: #0a1633;
   --pill: #0b1b3f;
   --brand: #0057ff;
+  --brand-fill: #0057ff; /* solid fills behind white text */
+  --navy: #0a1633; /* text on fills that stay light in dark mode */
   --line: #afc3e6;
   --et-muted: #4a5878;
 
@@ -60,12 +62,12 @@
   font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .blue-theme :is(a, button, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.blue-theme ::selection { background: var(--brand); color: #fff; }
+.blue-theme ::selection { background: var(--brand-fill); color: #fff; }
 /* The logo mark has white pieces; on light backgrounds they are navy. */
 .blue-theme .logo-blue { content: url("/logo-mark-light.png"); filter: none; }
 .blue-theme .text-silver { background: none; color: var(--ink); }
 .blue-theme .text-gold { background: none; color: var(--brand); }
 .blue-theme a.bg-gold { border-radius: 999px; transition: background-color 0.2s; }
-.blue-theme a.bg-gold:hover { filter: none; scale: none; background-image: none; background-color: var(--brand); }
+.blue-theme a.bg-gold:hover { filter: none; scale: none; background-image: none; background-color: var(--brand-fill); }
 /* Real white again on navy / coloured fills and white chips. */
 .blue-theme :is(.bg-gold, .bg-emerald-700, .bg-loss, .bg-white) { --color-white: #fff; }

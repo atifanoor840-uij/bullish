@@ -13,7 +13,7 @@ export const Route = createFileRoute("/rules")({
         name: "description",
         content: "Transparent breakdown of Bullish4ex simulated trading rules: daily loss limits, static & trailing drawdown, profit targets, news guidelines, and performance payout terms.",
       },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "Trading Rules & Guidelines — Bullish4ex" },
       {
         property: "og:description",

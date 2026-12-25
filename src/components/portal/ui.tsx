@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Check, Copy, Inbox, Loader2, RefreshCw, X } from "lucide-react";
+import { LogoMark } from "@/components/site/primitives";
 import { isUnauthorized } from "@/lib/propApi";
 import { statusTone, type Tone } from "@/lib/portal";
 
@@ -105,15 +106,15 @@ export function CardHeader({ icon, title, meta, actions }: { icon?: ReactNode; t
   );
 }
 
-export function StatCard({ label, value, sub, icon, valueClass = "", highlight = false }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; valueClass?: string; highlight?: boolean }) {
+export function StatCard({ label, value, sub, icon, valueClass = "", highlight = false, compact = false }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; valueClass?: string; highlight?: boolean; compact?: boolean }) {
   return (
-    <Card highlight={highlight} className={cx("relative overflow-hidden p-5", highlight && "stat-main")}>
+    <Card highlight={highlight} className={cx("relative overflow-hidden", compact ? "px-4 py-3" : "p-5", highlight && "stat-main")}>
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">{label}</p>
-        {icon && <span className={cx("flex h-8 w-8 items-center justify-center rounded-full", highlight ? "bg-primary text-primary-foreground" : "bg-white/[0.05] text-muted-foreground")}>{icon}</span>}
+        {icon && <span className={cx("flex shrink-0 items-center justify-center rounded-full", compact ? "h-7 w-7" : "h-8 w-8", highlight ? "bg-primary text-primary-foreground" : "bg-white/[0.05] text-muted-foreground")}>{icon}</span>}
       </div>
-      <p className={cx("mt-3 truncate font-display text-[1.6rem] font-semibold leading-tight tabular-nums", valueClass)}>{value}</p>
-      {sub && <div className="mt-1.5 text-xs text-muted-foreground">{sub}</div>}
+      <p className={cx("truncate font-display font-semibold leading-tight tabular-nums", compact ? "mt-1 text-xl" : "mt-3 text-[1.6rem]", valueClass)}>{value}</p>
+      {sub && <div className={cx("text-xs text-muted-foreground", compact ? "mt-0.5" : "mt-1.5")}>{sub}</div>}
     </Card>
   );
 }
@@ -252,8 +253,33 @@ export function SearchInput({ value, onChange, placeholder = "Search…" }: { va
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-20 text-sm text-muted-foreground">
-      <Loader2 className="h-5 w-5 animate-spin text-primary" /> {label}
+    <div role="status" className="loader-in flex flex-col items-center justify-center gap-4 py-16 text-center text-sm text-muted-foreground">
+      <LogoSpinner />
+      {label}
+    </div>
+  );
+}
+
+/** Brand mark inside a rotating progress ring. */
+function LogoSpinner({ large = false }: { large?: boolean }) {
+  return (
+    <span aria-hidden className={cx("relative flex items-center justify-center", large ? "h-24 w-24" : "h-14 w-14")}>
+      <svg viewBox="0 0 48 48" fill="none" className="loader-ring absolute inset-0 h-full w-full text-primary">
+        <circle cx="24" cy="24" r="22" stroke="currentColor" strokeOpacity="0.14" strokeWidth="2" />
+        <circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" pathLength="100" strokeDasharray="28 72" />
+      </svg>
+      <LogoMark className={large ? "h-11 w-auto" : "h-6 w-auto"} />
+    </span>
+  );
+}
+
+/** Full-page loader shown while the session is being checked. */
+export function PageLoader({ label }: { label: string }) {
+  return (
+    <div role="status" className="loader-in flex flex-col items-center text-center">
+      <LogoSpinner large />
+      <p aria-hidden className="mt-6 font-display text-xl font-extrabold tracking-tight text-foreground">BULLISH<span className="text-primary">4</span>EX</p>
+      <p className="mt-1.5 text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }

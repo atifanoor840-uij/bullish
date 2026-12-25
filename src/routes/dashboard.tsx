@@ -1,11 +1,11 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-  LayoutGrid, PlusCircle, Receipt, Wallet, Award, Users, ShieldCheck, Bell, Settings, Loader2, ShieldAlert, ArrowLeft, Gift,
+  LayoutGrid, PlusCircle, Receipt, Wallet, Award, Users, ShieldCheck, Bell, Settings, ShieldAlert, ArrowLeft, Gift,
 } from "lucide-react";
 import { Shell, type NavGroup, type NavItem } from "@/components/portal/Shell";
 import { PortalCtx } from "@/components/portal/context";
-import { Button } from "@/components/portal/ui";
+import { Button, PageLoader } from "@/components/portal/ui";
 import { OffersTicker, TICKER_HEIGHT, useTickerData } from "@/components/portal/OffersTicker";
 import { propApi, isUnauthorized, type User } from "@/lib/propApi";
 import { clearImpersonation, exitImpersonation, getImpersonation, type Impersonation } from "@/lib/impersonation";
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Bullish 4ex" },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { name: "description", content: "Track your challenges, funded accounts, payouts and verification." },
     ],
   }),
@@ -112,7 +112,7 @@ function DashboardLayout() {
             <Button onClick={() => { setError(""); void refreshUser(); }}>Try again</Button>
           </>
         ) : (
-          <><Loader2 className="h-6 w-6 animate-spin text-primary" />Loading your dashboard…</>
+          <PageLoader label="Loading your dashboard…" />
         )}
       </div>
     );

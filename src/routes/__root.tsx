@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { THEME_SCRIPT } from "@/components/site/theme-toggle";
 import { META_PIXEL_IDS } from "@/lib/metaPixelIds";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -133,8 +134,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   return (
     /* The landing page adds a "js" class to <html> before React loads. */
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className="dark" data-site-theme="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
         {/* Structured Data (Schema.org JSON-LD) for SEO */}
         <script

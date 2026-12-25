@@ -5,7 +5,7 @@ body:has(.auth-page) { background: #e6eefb; }
 .auth-page h1 { font-size: clamp(30px, 3vw, 40px); line-height: 0.95; font-weight: 720; letter-spacing: -0.035em; word-spacing: 0.06em; text-transform: uppercase; }
 .auth-page .auth-control { border-color: var(--border); background: var(--background); }
 .auth-page button[type="submit"] { border-radius: 999px; }
-.auth-page button[type="submit"]:hover { filter: none; background-image: none; background-color: var(--brand); }
+.auth-page button[type="submit"]:hover { filter: none; background-image: none; background-color: var(--brand-fill); }
 /* Preview side: navy like the closing card of the landing page. */
 .auth-page .auth-aside { padding: 0; }
 .auth-page .auth-aside > div { border-radius: 28px; background: linear-gradient(140deg, #0b1b3f 35%, #1d4fc0); }

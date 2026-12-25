@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ArrowRight, Check } from "lucide-react";
 import { OfferCard, usePromo } from "@/components/site/hero";
 import { LogoMark } from "@/components/site/primitives";
+import { ThemeToggle } from "@/components/site/theme-toggle";
 import { trackCustomPixel } from "@/lib/metaPixel";
 import { assurances, navLinks, traderVideos } from "@/lib/site-data";
 import { Letters, StencilTitle } from "./letters";
@@ -206,6 +207,7 @@ export function EveryTradeHero() {
           <a href="/login" className="et-pill et-signin">
             SIGN&nbsp; IN / UP
           </a>
+          <ThemeToggle className="et-theme" />
           <LockMenu />
         </nav>
 

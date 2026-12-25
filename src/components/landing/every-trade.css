@@ -36,8 +36,8 @@ body:has(.et-page) { margin: 0; overflow-x: hidden; background: #e6eefb; }
   border-radius: 999px; background: var(--pill); color: #fff; font-size: calc(var(--u) * 13.5); font-weight: 470;
   letter-spacing: -0.01em; white-space: nowrap; transition: background 0.2s, color 0.2s;
 }
-.et-pill:hover { background: var(--brand); color: #fff; }
-.et-pill-light { background: #fff; color: var(--ink); }
+.et-pill:hover { background: var(--brand-fill); color: #fff; }
+.et-pill-light { background: #fff; color: var(--navy); }
 
 /* Waiting for its animation (only when scripts run; .et-show is the failsafe / reduced motion). */
 html.js:not(.et-show) .et-hide { opacity: 0; }
@@ -52,8 +52,8 @@ html.js:not(.et-show) .et-wipe:not(.et-done) .et-ch { clip-path: inset(0 0 100% 
 .et-offer b { color: #fff; font-weight: 640; }
 .et-offer svg { width: 15px; height: 15px; color: #7fb0ff; }
 a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.et-offer button { height: 24px; min-width: 74px; padding: 0 11px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 640; cursor: pointer; }
-.et-offer button:hover { background: #fff; color: var(--ink); }
+.et-offer button { height: 24px; min-width: 74px; padding: 0 11px; border-radius: 999px; background: var(--brand-fill); color: #fff; font-size: 12px; font-weight: 640; cursor: pointer; }
+.et-offer button:hover { background: #fff; color: var(--navy); }
 .et-offers :focus-visible { outline-color: #fff; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .et-offers { overflow-x: auto; } }
 
@@ -76,16 +76,23 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .et-nav-left { top: calc(var(--u) * 31); left: calc(var(--uw) * 40); gap: calc(var(--u) * 30); }
 .et-nav-right { top: calc(var(--u) * 8); right: calc(var(--uw) * 41); gap: calc(var(--u) * 16); }
 .et-signin { height: calc(var(--u) * 64); padding: 0 calc(var(--u) * 22); margin-right: calc(var(--u) * -11); font-size: calc(var(--u) * 18.5); }
-.et-lock-box { position: relative; }
+.et-lock-box { position: relative; z-index: 1; }
 .et-lock {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 64); height: calc(var(--u) * 64); cursor: pointer;
   border: calc(var(--u) * 2) solid #cfe0ff; border-radius: 50%; background: var(--pill); transition: background 0.2s;
 }
-.et-lock:hover { background: var(--brand); }
+.et-lock:hover { background: var(--brand-fill); }
 .et-lock svg { width: calc(var(--u) * 23); height: calc(var(--u) * 23); }
+/* Light / dark switch: under the menu button, beside it on phones. */
+.et-theme {
+  position: absolute; top: calc(100% + var(--u) * 10); right: calc(var(--u) * 8); display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 48); height: calc(var(--u) * 48);
+  cursor: pointer; border-radius: 50%; background: var(--card); color: var(--ink); transition: background 0.2s, color 0.2s;
+}
+.et-theme:hover { background: var(--brand-fill); color: #fff; }
+.et-theme svg { width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
 .et-menu {
   position: absolute; top: calc(100% + 10px); right: 0; display: flex; flex-direction: column; width: 230px; padding: 10px;
-  border-radius: 20px; background: #fff; box-shadow: 0 24px 60px -20px rgb(10 22 51 / 0.35); font-size: 15px;
+  border-radius: 20px; background: var(--card); box-shadow: 0 24px 60px -20px rgb(10 22 51 / 0.35); font-size: 15px;
 }
 .et-menu a:not(.et-pill) { padding: 9px 14px; border-radius: 12px; }
 .et-menu a:not(.et-pill):hover { background: var(--panel); color: var(--brand); }
@@ -109,12 +116,12 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
   position: absolute; top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 48); height: calc(var(--u) * 48);
   margin: calc(var(--u) * -24) 0 0 calc(var(--u) * -24); border-radius: 50%; background: rgb(0 87 255 / 0.78); backdrop-filter: blur(6px); transition: background 0.2s;
 }
-.et-video:hover .et-play { background: var(--brand); }
+.et-video:hover .et-play { background: var(--brand-fill); }
 .et-play svg { height: calc(var(--u) * 14); margin-left: calc(var(--u) * 2); }
 .et-dialog { margin: auto; padding: 0; max-width: 92vw; overflow: visible; background: none; text-align: center; }
 .et-dialog::backdrop { background: rgb(10 22 51 / 0.7); }
 .et-dialog video { max-width: 100%; max-height: 78svh; border-radius: 20px; background: #000; }
-.et-dialog .et-pill { height: 44px; margin: 14px 0 4px; padding: 0 24px; background: #fff; color: var(--ink); font-size: 14px; }
+.et-dialog .et-pill { height: 44px; margin: 14px 0 4px; padding: 0 24px; background: #fff; color: var(--navy); font-size: 14px; }
 
 /* ---------- TRADING collage ---------- */
 .et-collage { height: calc(var(--u) * 956); padding-top: calc(var(--u) * 16); }
@@ -146,7 +153,7 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .et-gap { display: inline-block; width: 0.45em; }
 .et-card {
   position: absolute; z-index: 2; top: calc(var(--u) * 73); left: 50%; width: calc(var(--u) * 503); height: calc(var(--u) * 699); margin-left: calc(var(--u) * -251.5); border-radius: calc(var(--u) * 24);
-  overflow: hidden; background: linear-gradient(180deg, #2f6bff 0%, #9dbbf0 55%, #dce6f8 100%); color: var(--ink);
+  overflow: hidden; background: linear-gradient(180deg, #2f6bff 0%, #9dbbf0 55%, #dce6f8 100%); color: var(--navy);
 }
 .et-looks { position: absolute; inset: 0; isolation: isolate; }
 .et-look { position: absolute; inset: 0; opacity: 0; }
@@ -163,7 +170,7 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 }
 .et-card-head { position: absolute; z-index: 4; top: calc(var(--u) * 59); left: 0; width: 100%; text-align: center; }
 .et-tag {
-  display: inline-flex; align-items: center; height: calc(var(--u) * 23); padding: 0 calc(var(--u) * 14); border-radius: 999px; background: var(--brand); color: #fff;
+  display: inline-flex; align-items: center; height: calc(var(--u) * 23); padding: 0 calc(var(--u) * 14); border-radius: 999px; background: var(--brand-fill); color: #fff;
   font-size: calc(var(--u) * 12); font-weight: 470; letter-spacing: 0.01em; vertical-align: top;
 }
 .et-card-title { display: block; margin-top: calc(var(--u) * 14); font-size: calc(var(--u) * 41); line-height: 0.93; font-weight: 720; letter-spacing: -0.035em; }
@@ -185,21 +192,21 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
 /* One vertical rhythm for all sections (they used to range from 64 to 128px). */
 .et-rest > section[id] { padding-block: clamp(56px, calc(var(--u) * 104), 120px); }
 /* Section labels match the LEVEL UP tag. */
-.et-rest .site-pill { padding: 5px 14px; border: 0; background: var(--brand); color: #fff; font-size: 12px; line-height: 1.2; font-weight: 470; letter-spacing: 0.01em; text-transform: uppercase; }
+.et-rest .site-pill { padding: 5px 14px; border: 0; background: var(--brand-fill); color: #fff; font-size: 12px; line-height: 1.2; font-weight: 470; letter-spacing: 0.01em; text-transform: uppercase; }
 .et-rest .site-pill > span { display: none; }
 .et-rest .glass { border-color: transparent; border-radius: 24px; box-shadow: 0 24px 60px -48px rgb(10 22 51 / 0.45); }
 .et-rest .social-link > :first-child { transition: background-color 0.2s; }
-.et-rest .social-link:hover > :first-child { background-image: none; background-color: var(--brand); }
+.et-rest .social-link:hover > :first-child { background-image: none; background-color: var(--brand-fill); }
 /* YouTube is as wide as Facebook and Instagram together, so Discord sits exactly in the centre. */
 .social-row { display: grid; grid-template-columns: 1fr 1fr 2.4fr 1fr 1fr; gap: 16px; }
 .social-row > :first-child { grid-column: span 2; }
 .social-discord { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 340px; padding: 32px 20px; border-radius: 28px; background: linear-gradient(140deg, #0b1b3f 30%, #1d4fc0); color: #fff; text-align: center; }
-.social-join { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 12px 24px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 560; transition: background 0.2s, color 0.2s; }
-.social-discord:hover .social-join { background: var(--brand); color: #fff; }
+.social-join { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 12px 24px; border-radius: 999px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 560; transition: background 0.2s, color 0.2s; }
+.social-discord:hover .social-join { background: var(--brand-fill); color: #fff; }
 .et-rest a.glass:hover { border-color: var(--line); }
 /* Closing call to action: navy card, with the light dashboard on top of it. */
 .et-rest .final-cta {
-  --foreground: #fff; --primary: #8fb4ff; --color-white: #fff; --gradient-gold: linear-gradient(var(--brand), var(--brand));
+  --foreground: #fff; --primary: #8fb4ff; --color-white: #fff; --gradient-gold: linear-gradient(var(--brand-fill), var(--brand-fill));
   border: 0; border-radius: 28px; background: linear-gradient(120deg, #0b1b3f 30%, #17409c); color: #fff;
 }
 .et-rest .final-cta h2 { font-size: clamp(28px, calc(var(--u) * 36), 42px); }
@@ -207,7 +214,7 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
 .et-rest .final-cta .text-gold { color: #8fb4ff; }
 .et-rest .final-cta a:hover { color: #fff; }
 .et-rest .final-cta a.bg-gold:hover { background-color: #2f74ff; }
-.et-rest .final-cta a.bg-gold > span { background: #fff; color: var(--brand); }
+.et-rest .final-cta a.bg-gold > span { background: #fff; color: var(--brand-fill); }
 /* The old blue glow under the offer and final cards. */
 .et-rest [class*="_var(--primary)]"] { box-shadow: 0 30px 60px -40px rgb(10 22 51 / 0.45); }
 /* Real white again over the video posters. */
@@ -226,7 +233,7 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
 .et-rest .page-panel h2 { font-size: 26px; line-height: 1.05; }
 .page-panel .site-pill svg { display: none; }
 .page-panel :is(a, button).bg-primary { border-radius: 999px; background: var(--pill); transition: background-color 0.2s; }
-.page-panel :is(a, button).bg-primary:hover { background: var(--brand); opacity: 1; }
+.page-panel :is(a, button).bg-primary:hover { background: var(--brand-fill); opacity: 1; }
 .page-panel button:not(.bg-primary, .bg-gold, .group) { border-radius: 999px; }
 .page-panel :is(input, select, textarea) { border-radius: 14px; background: var(--background); }
 .page-panel .group.rounded-2xl { border-color: transparent; border-radius: 20px; background: var(--card); box-shadow: 0 24px 60px -48px rgb(10 22 51 / 0.45); }
@@ -254,8 +261,10 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
   .et-nav { font-size: calc(var(--u) * 11); }
   .et-nav-left { top: calc(var(--u) * 20); left: calc(var(--u) * 16); gap: calc(var(--u) * 14); }
   .et-nav-left > a:nth-child(n + 3), .et-nav-right > a { display: none; }
-  .et-nav-right { top: calc(var(--u) * 5); right: calc(var(--u) * 10); }
-  .et-lock { width: calc(var(--u) * 48); height: calc(var(--u) * 48); }
+  .et-nav-right { top: calc(var(--u) * 5); right: calc(var(--u) * 8); gap: calc(var(--u) * 4); }
+  .et-lock { width: calc(var(--u) * 40); height: calc(var(--u) * 40); }
+  .et-theme { position: static; width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
+  .et-theme svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
   .et-lock svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
   .et-h1 { top: calc(var(--u) * 70); font-size: calc(var(--u) * 23); }
   .et-ctas { top: calc(var(--u) * 138); gap: calc(var(--u) * 8); }

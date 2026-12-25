@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { BadgeCheck, Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, X } from "lucide-react";
 import { Logo } from "@/components/site/primitives";
+import { ThemeToggle } from "@/components/site/theme-toggle";
 import type { User } from "@/lib/propApi";
 import { cx } from "./ui";
 import { UserAvatar } from "./UserAvatar";
@@ -136,6 +137,7 @@ export function Shell({
             </div>
             <div className="hidden items-center gap-2 md:flex">{topActions}</div>
             <div className="mr-3 flex items-center gap-1 md:gap-2">
+              <ThemeToggle />
               {notificationsTo && (
                 <Link to={notificationsTo} aria-label="Notifications" className="relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-white/[0.05] hover:text-foreground">
                   <Bell className="size-5" />

@@ -4,6 +4,7 @@ import { Mail, MessageSquare, Headphones, Clock, Globe, ArrowRight, CheckCircle2
 import { StencilTitle } from "@/components/landing/letters";
 import { Navbar } from "@/components/site/top";
 import { Footer } from "@/components/site/bottom";
+import { socials } from "@/lib/site-data";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/contact")({
         name: "description",
         content: "Get in touch with the Bullish 4ex trader support team via 24/7 live chat, ticket, email, or community discord. Average response time under 5 minutes.",
       },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "24/7 Trader Support — Bullish 4ex" },
       {
         property: "og:description",
@@ -87,7 +88,7 @@ function ContactPage() {
               </div>
               <h3 className="mt-4 text-sm font-semibold text-foreground">Discord Community</h3>
               <p className="mt-1 text-xs text-muted-foreground">Join 15,000+ traders discussing setups and payouts.</p>
-              <a href="https://discord.com" target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs font-semibold text-primary hover:underline">
+              <a href={socials.Discord} target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs font-semibold text-primary hover:underline">
                 Join Server →
               </a>
             </div>

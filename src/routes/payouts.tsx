@@ -14,7 +14,7 @@ export const Route = createFileRoute("/payouts")({
         name: "description",
         content: "Recent Bullish4ex trader payout certificates from around the world.",
       },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "Payout Certificates — Bullish4ex" },
       { property: "og:url", content: "https://bullish4ex.com/payouts" },
       { property: "og:type", content: "website" },

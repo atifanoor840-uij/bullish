@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
         name: "keywords",
         content: "trading challenge, prop firm evaluation, simulated accounts, skill-based programs, educational purposes, bullish4ex",
       },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "Bullish4ex — Prop Firm Evaluation & Forex Trading Challenges" },
       {
         property: "og:description",

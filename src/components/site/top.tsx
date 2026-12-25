@@ -5,6 +5,7 @@ import { assurances, navLinks, stats } from "@/lib/site-data";
 import { paymentMethods } from "./payment-icons";
 import { Counter, CtaButton, Logo, Pill, Reveal } from "./primitives";
 import { OfferCard, usePromo } from "./hero";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Promo strip above the navbar; hidden when there is no live promo. */
 function OfferBar() {
@@ -49,6 +50,8 @@ export function Navbar() {
             <a key={l.href} href={l.href} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition hover:bg-white/[0.05] hover:text-foreground">{l.label}</a>
           ))}
         </nav>
+        <div className="flex items-center gap-2">
+        <ThemeToggle />
         <div className="hidden items-center gap-2 lg:flex">
           <a href="/login" className="rounded-full px-4 py-2 text-sm font-medium text-foreground/90 hover:text-primary">Login</a>
           <a href={plansHref} className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
@@ -58,6 +61,7 @@ export function Navbar() {
         <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? <X /> : <Menu />}
         </button>
+        </div>
       </div>
       {open && (
         <div className="border-t border-white/5 bg-background/95 px-5 pb-6 backdrop-blur-xl lg:hidden">

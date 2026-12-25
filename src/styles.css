@@ -5,6 +5,7 @@
 @import "./styles/portal.css";
 @import "./styles/auth.css";
 @import "./components/landing/every-trade.css";
+@import "./styles/dark-theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -326,3 +327,12 @@
 
 /* The chat widget injects its own "FAQ" link into the portal navbar, where it overflows the screen. */
 .portal-bg [data-zentry-nav] { display: none !important; }
+
+/* Portal loaders. The short delay avoids a flash when data arrives quickly. */
+@keyframes loader-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loader-pulse { 50% { opacity: 0.45; } }
+.loader-in { animation: loader-in 0.3s ease-out 0.15s both; }
+.loader-ring { animation: spin 1.1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-ring { animation: loader-pulse 2s ease-in-out infinite; }
+}

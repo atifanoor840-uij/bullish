@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Award, ChevronDown, Check, ArrowRight, ShieldCheck, Headphones, Zap, TrendingUp, DollarSign } from "lucide-react";
-import { YOUTUBE_URL, faqs } from "@/lib/site-data";
+import { YOUTUBE_URL, faqs, socials } from "@/lib/site-data";
 import { DashboardTablet } from "./dashboard-mockup";
 import { Reveal, SectionHead, CtaButton, GhostButton, Logo, fmt } from "./primitives";
 
@@ -131,6 +131,7 @@ export const footerCols = [
       { label: "Trading Markets", href: "/#markets" },
       { label: "Partner Platforms", href: "/#how" },
       { label: "YouTube Channel", href: YOUTUBE_URL },
+      { label: "Discord Server", href: socials.Discord },
     ],
   ],
   [

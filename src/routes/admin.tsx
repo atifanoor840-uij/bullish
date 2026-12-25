@@ -2,12 +2,12 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   LayoutDashboard, ShoppingBag, Wallet, ShieldCheck, Users, Share2, Handshake, Tags, TicketPercent, Gift, Boxes,
-  Megaphone, Mail, MailCheck, ScrollText, Loader2, Lock,
+  Megaphone, Mail, MailCheck, ScrollText, Lock,
 } from "lucide-react";
 import { Logo } from "@/components/site/primitives";
 import { Shell, type NavGroup } from "@/components/portal/Shell";
 import { PortalCtx } from "@/components/portal/context";
-import { Button, Card, Field, Note, inputCls } from "@/components/portal/ui";
+import { Button, Card, Field, Note, PageLoader, inputCls } from "@/components/portal/ui";
 import { propApi, isUnauthorized, type Kyc, type User } from "@/lib/propApi";
 import { clearImpersonation } from "@/lib/impersonation";
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/admin")({
     meta: [
       { title: "CRM — Bullish 4ex" },
       { name: "robots", content: "noindex" },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
     ],
   }),
   component: AdminLayout,
@@ -114,7 +114,7 @@ function AdminLayout() {
   };
 
   if (state === "loading") {
-    return <div className="blue-theme portal-app flex min-h-screen items-center justify-center gap-3 bg-background text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-primary" />Loading CRM…</div>;
+    return <div className="blue-theme portal-app flex min-h-screen items-center justify-center bg-background px-6"><PageLoader label="Loading CRM…" /></div>;
   }
   if (state === "login" || !user) return <CrmLogin onDone={refreshUser} />;
 

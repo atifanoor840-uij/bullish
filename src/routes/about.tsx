@@ -12,7 +12,7 @@ export const Route = createFileRoute("/about")({
         name: "description",
         content: "Bullish 4ex is a brand of FOR2FEET LIMITED, registered in England and Wales (Company No. 08382766). Operating since 12 September 2024.",
       },
-      { name: "theme-color", content: "#e6eefb" },
+      { name: "theme-color", content: "#070b16" },
       { property: "og:title", content: "About Bullish 4ex" },
       { property: "og:description", content: "Company information, operating history and the agreement between Bullish 4ex and FOR2FEET LIMITED." },
       { property: "og:url", content: "https://bullish4ex.com/about" },
