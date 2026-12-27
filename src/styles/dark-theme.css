@@ -12,7 +12,7 @@ html[data-site-theme="dark"] {
   body:has(.portal-app, .et-page, .auth-page) { background: #070b16; }
 
   /* The last one is the country list, which is rendered outside the signup page. */
-  :is(.portal-app, .et-page, .auth-page, [data-radix-popper-content-wrapper] > .blue-theme) {
+  :is(.portal-app, .et-page, .auth-page, .offer-popup, [data-radix-popper-content-wrapper] > .blue-theme) {
     color-scheme: dark;
     --bezel: #070b16;
     --panel: #0c1322;

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MotionConfig } from "framer-motion";
 import { EveryTradeHero, EveryTradePage, FundedMarquee, OfferPanel, TradingCollage } from "@/components/landing/every-trade";
 import { OfferMarquee } from "@/components/landing/offer-marquee";
+import { OfferPopup } from "@/components/landing/offer-popup";
 import { ARCHIVO_URL, HERO_IMG } from "@/components/landing/media";
 import { Stats } from "@/components/site/top";
 import { PayoutRow } from "@/components/site/payout-row";
@@ -74,6 +75,7 @@ function Index() {
     <MotionConfig reducedMotion="user">
       <EveryTradePage>
         <OfferMarquee />
+        <OfferPopup />
         <main>
           <EveryTradeHero />
           <TradingCollage />
