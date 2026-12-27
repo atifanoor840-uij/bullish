@@ -17,6 +17,7 @@ import { trackPixel } from "@/lib/metaPixel";
 import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
 import { cryptoDiscountFor } from "@/lib/cryptoDiscount";
+import { flexFeeAfterPass } from "@/lib/flexFee";
 
 export const Route = createFileRoute("/dashboard/new-challenge")({
   head: () => ({
@@ -33,16 +34,6 @@ export const Route = createFileRoute("/dashboard/new-challenge")({
 
 type Method = "Crypto" | "Card";
 
-const DEFAULT_REAL_PRICE: Record<number, number> = {
-  3000: 35,
-  5000: 49,
-  10000: 89,
-  25000: 179,
-  50000: 299,
-  100000: 529,
-  200000: 999,
-};
-const FLEX_ACTIVATION_DISCOUNT = 5;
 const PLATFORMS = ["MT5", "MT4"] as const;
 const PLATFORM_META: Record<(typeof PLATFORMS)[number], { name: string; logo: string }> = {
   MT5: { name: "MetaTrader 5", logo: "/platforms/mt5.png" },
@@ -155,9 +146,8 @@ function NewChallenge() {
   // 0 when the size has no crypto discount, or when rounding up cancels it (e.g. the $9 Flex price).
   const cryptoOff = plan && totalFor("Crypto") < totalFor("Card") ? cryptoDiscountFor(plan.size) : 0;
   const bogo = plan ? bogoFor(data?.offers ?? [], plan.model, plan.size)[0] : undefined;
-  // Flex activation fee (paid only after passing) carries a flat discount.
-  const activationFull = plan ? Math.max(0, (plan.realPrice ?? DEFAULT_REAL_PRICE[plan.size] ?? 529) - plan.price) : 0;
-  const activationFee = Math.ceil(activationFull * (1 - FLEX_ACTIVATION_DISCOUNT / 100));
+  // Flex activation fee, paid only after passing.
+  const activationFee = plan ? flexFeeAfterPass(plan) : 0;
 
   const productId = combo?.id ?? plan?.id;
   const productName = combo ? combo.name : plan ? `${plan.model} ${sizeLabel(plan.size)}` : "";

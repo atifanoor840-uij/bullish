@@ -117,10 +117,10 @@ export const footerCols = [
   [
     "Challenges",
     [
-      { label: "1-Step Evaluation", href: "/#challenges" },
-      { label: "2-Step Evaluation", href: "/#challenges" },
-      { label: "Instant", href: "/#challenges" },
-      { label: "Flex Challenge ($9)", href: "/#challenges" },
+      { label: "1-Step Challenge", href: "/1-step-challenge" },
+      { label: "2-Step Challenge", href: "/2-step-challenge" },
+      { label: "Instant Account", href: "/instant-account" },
+      { label: "Pay After Pass ($9)", href: "/pay-after-pass" },
     ],
   ],
   [
@@ -139,7 +139,8 @@ export const footerCols = [
     [
       { label: "Trading Rules", href: "https://help.bullish4ex.site/" },
       { label: "24/7 Live Support", href: "/contact" },
-      { label: "Help Center & FAQ", href: "/#faq" },
+      { label: "FAQ", href: "/faq" },
+      { label: "Trading Guides", href: "/guides" },
       { label: "Trader Dashboard", href: "/dashboard" },
     ],
   ],
@@ -148,7 +149,7 @@ export const footerCols = [
     [
       { label: "Terms of Service", href: "/rules" },
       { label: "Privacy Policy", href: "/rules" },
-      { label: "Risk Disclosure", href: "/rules" },
+      { label: "Risk Disclosure", href: "/risk-disclosure" },
       { label: "Refund Policy", href: "/rules" },
     ],
   ],

@@ -3,6 +3,7 @@ import { ArrowUpRight, Gift, Lock } from "lucide-react";
 import { compareTypes, getPlan, planMeta, planTypes, sizes, type PlanType } from "@/lib/site-data";
 import { bogoBadge, bogoFor, offerSummary } from "@/lib/offers";
 import { price as fmtPrice, sizeLabel } from "@/lib/portal";
+import { flexFeeAfterPass } from "@/lib/flexFee";
 import { trackPixel } from "@/lib/metaPixel";
 import { fmt } from "@/components/site/primitives";
 import {
@@ -250,7 +251,7 @@ export function StartPricing() {
                 ) : (
                   activeType === "Flex" && (
                     <p className="mt-4 text-white/70">
-                      Pay this now. The remaining fee is due when you pass.
+                      Pay this now. You pay the remaining {fmtPrice(flexFeeAfterPass(plan))} only if you pass.
                     </p>
                   )
                 )}

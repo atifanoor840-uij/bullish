@@ -18,17 +18,17 @@ import { faqs } from "@/lib/site-data";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Bullish4ex — Skill-Based Trading Evaluations" },
+      { title: "Bullish4ex — Simulated Trading Challenges up to $200K, No Time Limit" },
       {
         name: "description",
-        content: "Join Bullish4ex skill-based programs. Complete a trading challenge on simulated accounts for educational purposes and build disciplined risk-management skills.",
+        content: "Take a simulated trading challenge from $3K to $200K. Clear rules, no time limit, 1-Step, 2-Step, Instant and Pay After Pass programs. See exact prices and rules before you start.",
       },
       {
         name: "keywords",
         content: "trading challenge, prop firm evaluation, simulated accounts, skill-based programs, educational purposes, bullish4ex",
       },
       { name: "theme-color", content: "#070b16" },
-      { property: "og:title", content: "Bullish4ex — Prop Firm Evaluation & Forex Trading Challenges" },
+      { property: "og:title", content: "Bullish4ex — Simulated Trading Challenges up to $200K, No Time Limit" },
       {
         property: "og:description",
         content: "Skill-based trading evaluations on simulated accounts. Practice disciplined risk management with virtual funds.",
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "https://www.bullish4ex.site/" },
       { property: "og:image", content: "https://www.bullish4ex.site/hero-candle.webp" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Bullish4ex — Skill-Based Trading Evaluations" },
+      { name: "twitter:title", content: "Bullish4ex — Simulated Trading Challenges up to $200K, No Time Limit" },
       {
         name: "twitter:description",
         content: "Skill-based programs and prop firm evaluations on simulated accounts. Learn and practice with clear risk-management rules.",

@@ -10,13 +10,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as R1StepChallengeRouteImport } from './routes/1-step-challenge'
+import { Route as R2StepChallengeRouteImport } from './routes/2-step-challenge'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as InstantAccountRouteImport } from './routes/instant-account'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PayAfterPassRouteImport } from './routes/pay-after-pass'
 import { Route as PayoutsRouteImport } from './routes/payouts'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as RiskDisclosureRouteImport } from './routes/risk-disclosure'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StartRouteImport } from './routes/start'
@@ -47,6 +53,8 @@ import { Route as DashboardOrdersRouteImport } from './routes/dashboard/orders'
 import { Route as DashboardPayoutsRouteImport } from './routes/dashboard/payouts'
 import { Route as DashboardReferralsRouteImport } from './routes/dashboard/referrals'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
+import { Route as GuidesIndexRouteImport } from './routes/guides.index'
+import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
 import { Route as AdminAccountsIndexRouteImport } from './routes/admin/accounts.index'
 import { Route as AdminAccountsIdRouteImport } from './routes/admin/accounts.$id'
 import { Route as DashboardAccountsIdRouteImport } from './routes/dashboard/accounts.$id'
@@ -54,6 +62,16 @@ import { Route as DashboardAccountsIdRouteImport } from './routes/dashboard/acco
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R1StepChallengeRoute = R1StepChallengeRouteImport.update({
+  id: '/1-step-challenge',
+  path: '/1-step-challenge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R2StepChallengeRoute = R2StepChallengeRouteImport.update({
+  id: '/2-step-challenge',
+  path: '/2-step-challenge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -76,9 +94,24 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstantAccountRoute = InstantAccountRouteImport.update({
+  id: '/instant-account',
+  path: '/instant-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayAfterPassRoute = PayAfterPassRouteImport.update({
+  id: '/pay-after-pass',
+  path: '/pay-after-pass',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PayoutsRoute = PayoutsRouteImport.update({
@@ -89,6 +122,11 @@ const PayoutsRoute = PayoutsRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskDisclosureRoute = RiskDisclosureRouteImport.update({
+  id: '/risk-disclosure',
+  path: '/risk-disclosure',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RulesRoute = RulesRouteImport.update({
@@ -241,6 +279,16 @@ const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => DashboardRoute,
 } as any)
+const GuidesIndexRoute = GuidesIndexRouteImport.update({
+  id: '/guides/',
+  path: '/guides/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides/$slug',
+  path: '/guides/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAccountsIndexRoute = AdminAccountsIndexRouteImport.update({
   id: '/accounts/',
   path: '/accounts/',
@@ -259,13 +307,19 @@ const DashboardAccountsIdRoute = DashboardAccountsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/1-step-challenge': typeof R1StepChallengeRoute
+  '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/faq': typeof FaqRoute
+  '/instant-account': typeof InstantAccountRoute
   '/login': typeof LoginRoute
+  '/pay-after-pass': typeof PayAfterPassRoute
   '/payouts': typeof PayoutsRoute
   '/pricing': typeof PricingRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
   '/start': typeof StartRoute
@@ -294,19 +348,27 @@ export interface FileRoutesByFullPath {
   '/dashboard/payouts': typeof DashboardPayoutsRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
   '/dashboard/accounts/$id': typeof DashboardAccountsIdRoute
   '/admin/accounts/': typeof AdminAccountsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/1-step-challenge': typeof R1StepChallengeRoute
+  '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/instant-account': typeof InstantAccountRoute
   '/login': typeof LoginRoute
+  '/pay-after-pass': typeof PayAfterPassRoute
   '/payouts': typeof PayoutsRoute
   '/pricing': typeof PricingRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
   '/start': typeof StartRoute
@@ -335,8 +397,10 @@ export interface FileRoutesByTo {
   '/dashboard/payouts': typeof DashboardPayoutsRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/admin': typeof AdminIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/guides': typeof GuidesIndexRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
   '/dashboard/accounts/$id': typeof DashboardAccountsIdRoute
   '/admin/accounts': typeof AdminAccountsIndexRoute
@@ -344,13 +408,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/1-step-challenge': typeof R1StepChallengeRoute
+  '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/faq': typeof FaqRoute
+  '/instant-account': typeof InstantAccountRoute
   '/login': typeof LoginRoute
+  '/pay-after-pass': typeof PayAfterPassRoute
   '/payouts': typeof PayoutsRoute
   '/pricing': typeof PricingRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
   '/rules': typeof RulesRoute
   '/signup': typeof SignupRoute
   '/start': typeof StartRoute
@@ -379,8 +449,10 @@ export interface FileRoutesById {
   '/dashboard/payouts': typeof DashboardPayoutsRoute
   '/dashboard/referrals': typeof DashboardReferralsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
   '/dashboard/accounts/$id': typeof DashboardAccountsIdRoute
   '/admin/accounts/': typeof AdminAccountsIndexRoute
@@ -389,13 +461,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/1-step-challenge'
+    | '/2-step-challenge'
     | '/about'
     | '/admin'
     | '/contact'
     | '/dashboard'
+    | '/faq'
+    | '/instant-account'
     | '/login'
+    | '/pay-after-pass'
     | '/payouts'
     | '/pricing'
+    | '/risk-disclosure'
     | '/rules'
     | '/signup'
     | '/start'
@@ -424,19 +502,27 @@ export interface FileRouteTypes {
     | '/dashboard/payouts'
     | '/dashboard/referrals'
     | '/dashboard/settings'
+    | '/guides/$slug'
     | '/admin/'
     | '/dashboard/'
+    | '/guides/'
     | '/admin/accounts/$id'
     | '/dashboard/accounts/$id'
     | '/admin/accounts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/1-step-challenge'
+    | '/2-step-challenge'
     | '/about'
     | '/contact'
+    | '/faq'
+    | '/instant-account'
     | '/login'
+    | '/pay-after-pass'
     | '/payouts'
     | '/pricing'
+    | '/risk-disclosure'
     | '/rules'
     | '/signup'
     | '/start'
@@ -465,21 +551,29 @@ export interface FileRouteTypes {
     | '/dashboard/payouts'
     | '/dashboard/referrals'
     | '/dashboard/settings'
+    | '/guides/$slug'
     | '/admin'
     | '/dashboard'
+    | '/guides'
     | '/admin/accounts/$id'
     | '/dashboard/accounts/$id'
     | '/admin/accounts'
   id:
     | '__root__'
     | '/'
+    | '/1-step-challenge'
+    | '/2-step-challenge'
     | '/about'
     | '/admin'
     | '/contact'
     | '/dashboard'
+    | '/faq'
+    | '/instant-account'
     | '/login'
+    | '/pay-after-pass'
     | '/payouts'
     | '/pricing'
+    | '/risk-disclosure'
     | '/rules'
     | '/signup'
     | '/start'
@@ -508,8 +602,10 @@ export interface FileRouteTypes {
     | '/dashboard/payouts'
     | '/dashboard/referrals'
     | '/dashboard/settings'
+    | '/guides/$slug'
     | '/admin/'
     | '/dashboard/'
+    | '/guides/'
     | '/admin/accounts/$id'
     | '/dashboard/accounts/$id'
     | '/admin/accounts/'
@@ -517,18 +613,26 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  R1StepChallengeRoute: typeof R1StepChallengeRoute
+  R2StepChallengeRoute: typeof R2StepChallengeRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  FaqRoute: typeof FaqRoute
+  InstantAccountRoute: typeof InstantAccountRoute
   LoginRoute: typeof LoginRoute
+  PayAfterPassRoute: typeof PayAfterPassRoute
   PayoutsRoute: typeof PayoutsRoute
   PricingRoute: typeof PricingRoute
+  RiskDisclosureRoute: typeof RiskDisclosureRoute
   RulesRoute: typeof RulesRoute
   SignupRoute: typeof SignupRoute
   StartRoute: typeof StartRoute
   ApiSplatRoute: typeof ApiSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
+  GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -538,6 +642,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/1-step-challenge': {
+      id: '/1-step-challenge'
+      path: '/1-step-challenge'
+      fullPath: '/1-step-challenge'
+      preLoaderRoute: typeof R1StepChallengeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/2-step-challenge': {
+      id: '/2-step-challenge'
+      path: '/2-step-challenge'
+      fullPath: '/2-step-challenge'
+      preLoaderRoute: typeof R2StepChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -568,11 +686,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/instant-account': {
+      id: '/instant-account'
+      path: '/instant-account'
+      fullPath: '/instant-account'
+      preLoaderRoute: typeof InstantAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay-after-pass': {
+      id: '/pay-after-pass'
+      path: '/pay-after-pass'
+      fullPath: '/pay-after-pass'
+      preLoaderRoute: typeof PayAfterPassRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payouts': {
@@ -587,6 +726,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk-disclosure': {
+      id: '/risk-disclosure'
+      path: '/risk-disclosure'
+      fullPath: '/risk-disclosure'
+      preLoaderRoute: typeof RiskDisclosureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rules': {
@@ -799,6 +945,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/guides/': {
+      id: '/guides/'
+      path: '/guides'
+      fullPath: '/guides/'
+      preLoaderRoute: typeof GuidesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/$slug': {
+      id: '/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/accounts/': {
       id: '/admin/accounts/'
       path: '/accounts'
@@ -899,18 +1059,26 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  R1StepChallengeRoute: R1StepChallengeRoute,
+  R2StepChallengeRoute: R2StepChallengeRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  FaqRoute: FaqRoute,
+  InstantAccountRoute: InstantAccountRoute,
   LoginRoute: LoginRoute,
+  PayAfterPassRoute: PayAfterPassRoute,
   PayoutsRoute: PayoutsRoute,
   PricingRoute: PricingRoute,
+  RiskDisclosureRoute: RiskDisclosureRoute,
   RulesRoute: RulesRoute,
   SignupRoute: SignupRoute,
   StartRoute: StartRoute,
   ApiSplatRoute: ApiSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
+  GuidesIndexRoute: GuidesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

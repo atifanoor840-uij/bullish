@@ -2,6 +2,7 @@
  * Rulebook + shared business logic: plans, stages, account creation and delivery,
  * order activation, referrals, collaborator sales, offers, notifications, audit log.
  */
+import { flexFeeAfterPass } from "../lib/flexFee";
 import { db, eq, inList } from "./db";
 import { emailHtml, type EmailOptions } from "./email-template";
 import { env } from "./env";
@@ -145,9 +146,6 @@ export const newOrderId = () => `o-${randDigits(6)}`;
 
 /* ---------------- Flex activation fee ---------------- */
 
-/** Flex "real" price per size, used when the pricing plan has no realPrice set. Keep in sync with the dashboard. */
-export const FLEX_DEFAULT_REAL_PRICE: Record<number, number> = { 3000: 35, 5000: 49, 10000: 89, 25000: 179, 50000: 299, 100000: 529, 200000: 999 };
-export const FLEX_ACTIVATION_DISCOUNT = 5;
 /** Activation orders are `ord-act-<accountId>-<rand>`: one per passed Flex account, so every account pays its own fee. */
 const ACTIVATION_PREFIX = "ord-act-";
 export const activationOrderId = (accountId: string) => `${ACTIVATION_PREFIX}${accountId}-${rand(4)}`;
@@ -158,9 +156,7 @@ export const activationAccountId = (orderId: string) =>
 export async function flexActivationFee(order: Pick<DBOrder, "planId">) {
   const plan = await getPlan(order.planId);
   const { size } = await orderPlan(order);
-  const initial = Number(plan?.price ?? 9);
-  const real = Number(plan?.realPrice || FLEX_DEFAULT_REAL_PRICE[size] || 529);
-  return Math.ceil(Math.max(0, real - initial) * (1 - FLEX_ACTIVATION_DISCOUNT / 100));
+  return flexFeeAfterPass({ size, price: Number(plan?.price ?? 9), realPrice: plan?.realPrice });
 }
 
 /** The pending activation-fee order of a passed Flex account: reuses an open one, otherwise creates it. */

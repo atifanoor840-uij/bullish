@@ -31,7 +31,7 @@ function PricingPage() {
     <div className="blue-theme et-page">
       <Navbar />
       <main className="et-rest et-static et-under-nav">
-        <Pricing />
+        <Pricing as="h1" />
       </main>
       <div className="et-rest et-static">
         <Footer />

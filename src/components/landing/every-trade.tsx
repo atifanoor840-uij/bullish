@@ -213,15 +213,15 @@ export function EveryTradeHero() {
 
         <h1 className="et-h1">
           <span className="et-line et-wipe" aria-hidden>
-            <Letters text="GET FUNDED. TRADE SMARTER" />
+            <Letters text="PROVE YOUR SKILL ON A" />
           </span>
           <span className="et-line et-wipe" aria-hidden>
-            <Letters text="EVERY " />
+            <Letters text="SIMULATED " />
             <span className="et-stencil">
-              <Letters text="TRADE!" stencil />
+              <Letters text="$200K" stencil />
             </span>
           </span>
-          <span className="sr-only">Get funded. Trade smarter every trade!</span>
+          <span className="sr-only">Prove your trading discipline on a simulated account up to $200K</span>
         </h1>
         <div className="et-ctas et-hide">
           <a href="#challenges" className="et-pill">
@@ -238,7 +238,7 @@ export function EveryTradeHero() {
           <Photo name="avatar3" />
         </div>
         <p className="et-copy et-hide">
-          Simulated trading challenges with up to $200K virtual capital and no time limit.
+          A skill-based evaluation on a simulated account. Follow clear risk rules, with no time limit.
         </p>
         <VideoCard />
       </div>

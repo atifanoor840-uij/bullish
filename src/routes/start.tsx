@@ -19,7 +19,7 @@ const description =
 
 /**
  * Alternative landing page with the same sections as "/".
- * It repeats the homepage content, so it keeps the root canonical URL instead of setting its own.
+ * It repeats the homepage content, so its canonical URL is the homepage.
  */
 export const Route = createFileRoute("/start")({
   head: () => ({
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/start")({
       { name: "twitter:description", content: description },
     ],
     links: [
+      { rel: "canonical", href: "https://www.bullish4ex.site/" },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap",

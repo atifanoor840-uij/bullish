@@ -12,6 +12,7 @@ import { computeCheckoutTotal, propApi, type Coupon, type Offer, type PricingPla
 import { bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic } from "@/lib/offers";
 import { price, sizeLabel } from "@/lib/portal";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
+import { flexFeeAfterPass } from "@/lib/flexFee";
 import { useHideChatOffer } from "@/hooks/use-hide-chat-offer";
 
 export const MODEL_OF: Record<PlanType, PricingPlan["model"]> = { "1-Step": "One Step", "2-Step": "Two Step", "Instant": "Instant", Flex: "Flex" };
@@ -19,9 +20,9 @@ export const MODEL_OF: Record<PlanType, PricingPlan["model"]> = { "1-Step": "One
 /* ---------------- How it works ---------------- */
 
 export const steps = [
-  { icon: UserRound, t: "Pick a Plan", d: "Choose your program and account size." },
-  { icon: Target, t: "Trade & Follow the Rules", d: "Practice on a demo account and stay within the risk limits." },
-  { icon: Wallet, t: "Pass & Move Up", d: "Hit the target to unlock the next stage." },
+  { icon: UserRound, t: "Pick a Plan", d: "Choose 1-Step, 2-Step, Instant or Pay After Pass, and an account size from $3K to $200K. The rules are shown before you pay." },
+  { icon: Target, t: "Trade & Follow the Rules", d: "Your simulated account runs on MetaTrader 4 or 5. Stay inside the drawdown limits and reach your target. There is no deadline." },
+  { icon: Wallet, t: "Pass & Move Up", d: "Meet your target and winning days to reach the performance stage. Rewards follow a 14-day cycle when the rules are met." },
 ];
 
 export function HowItWorks() {
@@ -44,6 +45,9 @@ export function HowItWorks() {
             );
           })}
         </ol>
+        <p className="mx-auto mt-6 max-w-4xl text-center text-sm leading-relaxed text-muted-foreground">
+          Bullish4ex accounts are simulated accounts in a demo environment, provided for education and evaluation. Program fees are service fees, not deposits or investments, and rewards are never guaranteed. <a href="/rules" className="text-primary hover:underline">Read the full rules</a> before you buy.
+        </p>
       </div>
     </section>
   );
@@ -69,7 +73,8 @@ export function setUrlParams(params: Record<string, string>) {
 
 type Catalog = { plans: PricingPlan[]; offers: Offer[]; coupon: Coupon | undefined };
 
-export function Pricing() {
+/** `as`: "h1" where this section is the whole page. */
+export function Pricing({ as }: { as?: "h1" }) {
   useHideChatOffer(80); // its promo card repeats our own offer and covers the buy buttons
   const [program, setProgram] = useState<Program>("standard");
   const [picked, setPicked] = useState<Model>("Two Step");
@@ -131,7 +136,7 @@ export function Pricing() {
   return (
     <section id="challenges" className="relative scroll-mt-24 py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5">
-        <SectionHead label="Plans" title="Choose your challenge" sub="Pick a program and a size. The rules and the price are right here." />
+        <SectionHead as={as} label="Plans" title="Choose your challenge" sub="Pick a program and a size. The rules and the price are right here." />
 
         {!catalog ? (
           <div className="glass flex min-h-[40rem] items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
@@ -177,7 +182,7 @@ export function Pricing() {
                   {combo && comboItems(combo).map((i, n) => <Row key={n} label={`Account ${n + 1}`} value={`${sizeLabel(i.size)} ${i.model}`} />)}
                   {plan && coupon && discountFor(plan, coupon.discountPercent) > 0 && <Row label={`Code ${coupon.code}`} value={`-${coupon.discountPercent}%`} cls="text-profit" />}
                   {plan && bogo && <Row label="Free with this order" value={`${bogo.freeQuantity || 1} × ${sizeLabel(plan.size)} account`} cls="text-profit" />}
-                  {plan?.model === "Flex" && <Row label="Remaining fee" value="Only if you pass" />}
+                  {plan?.model === "Flex" && <Row label="Pay later, only if you pass" value={price(flexFeeAfterPass(plan))} />}
                 </div>
                 <div className="border-t border-white/[0.08] pt-5 text-center">
                   <p className="text-sm text-muted-foreground">{plan?.model === "Flex" ? "Pay today" : "Total"}</p>

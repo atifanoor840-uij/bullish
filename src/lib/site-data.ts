@@ -1,4 +1,4 @@
-// Placeholder content — edit freely.
+// Landing page content.
 export const navLinks = [
   { label: "Pricing", href: "/pricing" },
   { label: "Payouts", href: "/payouts" },
@@ -21,6 +21,7 @@ export const socials = {
 };
 export type SocialName = keyof typeof socials;
 
+/** Company figures, confirmed as real by the owner (2026-12-28). */
 export const stats = [
   { label: "Global Members", value: 10, suffix: "K+", decimals: 0 },
   { label: "Total simulated rewards paid", value: 18.4, prefix: "$", suffix: "M+", decimals: 1 },
@@ -136,7 +137,7 @@ export const payouts = [
 ];
 
 export const comparison: { label: string; us: string | boolean; them: string | boolean }[] = [
-  { label: "Profit split", us: "Up to 90%", them: "70–80%" },
+  { label: "Profit split", us: "Up to 100%", them: "70–80%" },
   { label: "Average payout time", us: "8 hours", them: "5–14 days" },
   { label: "Time limit to pass", us: "Unlimited", them: "30–60 days" },
   { label: "Weekend holding add-on", us: true, them: false },
@@ -161,7 +162,9 @@ export const traderVideos = [69, 56, 53, 89, 79].map((seconds, i) => ({
 }));
 
 export const faqs = [
-  ["What is Flex, and how does the $9 work?", "Flex is a one-phase evaluation you start for $9. Hit the 4% reward target and you pass. You then pay the remaining fee to move to the performance stage. If you don't pass, you pay nothing beyond the $9."],
+  ["Is Bullish4ex a live trading account?", "No. All accounts are simulated accounts in a demo environment for education and evaluation. Program fees are service fees, not deposits or investments."],
+  ["What is the difference between 1-Step and 2-Step?", "2-Step has two stages with 6% and 5% targets and lower prices. 1-Step has one stage with a 9% target. Both use a 4% daily and 6% static maximum drawdown."],
+  ["What is Flex, and how does the $9 work?", "Flex is a one-phase evaluation you start for $9. Hit the 4% reward target and you pass. You then pay the remaining fee to move to the performance stage. The Pay After Pass page lists that fee for every account size. If you don't pass, you pay nothing beyond the $9."],
   ["What are the Flex drawdown rules?", "4% daily and 8% maximum. The 8% maximum is trailing: it is measured from your highest closed balance. The same 4% and 8% limits apply at the performance stage."],
   ["What is the Flex reward share?", "85% by default. You can upgrade to 90% with the reward share add-on."],
   ["Which platforms do you support?", "MetaTrader 5 and MetaTrader 4. You pick the platform at checkout, and your login details are issued from your dashboard after purchase."],
@@ -171,10 +174,10 @@ export const faqs = [
   ["What is Instant?", "Instant gives you a simulated account without an evaluation phase. It uses a 3% daily drawdown and a 6% static maximum drawdown, and you need 5 winning days before requesting a reward."],
   ["What reward targets apply to each program?", "1-Step: 9%. 2-Step: 6% in stage one and 5% in stage two. Flex: 4%. Instant has no reward target because there is no evaluation phase."],
   ["What are minimum winning days?", "A winning day is a day that closes at least 0.5% in profit. 1-Step and each stage of 2-Step need 3 winning days, and reaching the reward target before completing them fails the account. Flex has no minimum during the evaluation. At the performance stage, you need 5 winning days before requesting a reward."],
-  ["How often are rewards processed?", "Rewards follow a bi-weekly cycle. Your first request opens 14 days after you receive your performance account, and each request can be up to 6% of the account balance."],
+  ["How often are rewards processed?", "Rewards follow a bi-weekly cycle. Your first request opens 14 days after you receive your performance account, and each 14-day cycle is capped at 6% of your starting balance on 1-Step, 2-Step and Instant. Flex has no cap."],
   ["What account sizes can I buy?", "Accounts are available from $3,000 up to $200,000. The exact sizes for each program are shown in the pricing section above."],
   ["What payment options are available?", "Card (Visa, Mastercard) and cryptocurrency, including Bitcoin, Ethereum, USDT, TRX and USDC. Checkout shows which methods are available for your total. Paying with crypto gives you an extra 5% off 1-Step, 2-Step and Instant accounts of $50K, $100K and $200K."],
   ["Is the fee refundable?", "On 1-Step and 2-Step accounts the full fee is refunded with your first successful withdrawal. Instant and Flex fees are not refundable."],
-  ["What are BOGO and weekend holding?", "BOGO (buy one, get one) gives you an extra account on the listed promotion. Weekend holding is an optional add-on (+20%) that lets you keep positions open over the weekend when you select it at checkout."],
-  ["Where can I read the full rules and policies?", "Read the full rules on our Rules page. The risk disclosure and legal policies are linked in the footer. For account-specific help, contact support from your dashboard."],
+  ["What are BOGO and weekend holding?", "BOGO (buy one, get one) adds a free account of the same program and size when your order is paid. It applies only to the programs and sizes marked with the offer, while the offer is running. On Flex, each account that passes pays its own remaining fee. Weekend holding is an optional add-on (+20%) that lets you keep positions open over the weekend when you select it at checkout."],
+  ["Where can I read the full rules and policies?", "Read the full rules on our Rules page. The risk disclosure is linked in the footer. For account-specific help, contact support from your dashboard."],
 ];

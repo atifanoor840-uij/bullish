@@ -113,7 +113,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: "https://www.bullish4ex.site/hero-candle.webp" },
     ],
     links: [
-      { rel: "canonical", href: "https://www.bullish4ex.site" },
       {
         rel: "stylesheet",
         href: appCss,

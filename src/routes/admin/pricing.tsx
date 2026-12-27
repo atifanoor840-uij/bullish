@@ -4,20 +4,12 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorNote, Field, Loading, Modal, Note, PageHeader, inputCls, useAction, useApi } from "@/components/portal/ui";
 import { propApi, type PricingPlan } from "@/lib/propApi";
 import { price, sizeLabel } from "@/lib/portal";
+import { FLEX_DEFAULT_REAL_PRICE as DEFAULT_REAL_PRICE } from "@/lib/flexFee";
 
 export const Route = createFileRoute("/admin/pricing")({ component: AdminPricing });
 
 const MODELS: PricingPlan["model"][] = ["One Step", "Two Step", "Instant", "Flex"];
 const SIZES = [3000, 5000, 10000, 25000, 50000, 100000, 200000];
-const DEFAULT_REAL_PRICE: Record<number, number> = {
-  3000: 35,
-  5000: 49,
-  10000: 89,
-  25000: 179,
-  50000: 299,
-  100000: 529,
-  200000: 999,
-};
 
 function AdminPricing() {
   const { data, error, loading, reload } = useApi(async () => (await propApi.catalog.pricingPlans()).plans, [], "/admin");

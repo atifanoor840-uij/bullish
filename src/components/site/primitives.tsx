@@ -34,14 +34,14 @@ export function Pill({ children }: { children: ReactNode }) {
 
 /** Section heading. `align="left"` puts the subtitle to the right on desktop. */
 export function SectionHead({
-  label, title, sub, align = "center", aside,
-}: { label: string; title: ReactNode; sub?: string; align?: "center" | "left"; aside?: ReactNode }) {
+  label, title, sub, align = "center", aside, as: Heading = "h2",
+}: { label: string; title: ReactNode; sub?: string; align?: "center" | "left"; aside?: ReactNode; as?: "h1" | "h2" | undefined }) {
   if (align === "left") {
     return (
       <Reveal className="mb-14 grid items-end gap-6 md:grid-cols-[1.3fr_1fr]">
         <div>
           <Pill>{label}</Pill>
-          <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</h2>
+          <Heading className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</Heading>
         </div>
         <div className="md:pb-2">
           {sub && <p className="max-w-md text-base leading-relaxed text-muted-foreground">{sub}</p>}
@@ -53,7 +53,7 @@ export function SectionHead({
   return (
     <Reveal className="mx-auto mb-14 max-w-2xl text-center">
       <Pill>{label}</Pill>
-      <h2 className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</h2>
+      <Heading className="text-silver mt-5 text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">{typeof title === "string" ? <StencilTitle text={title} /> : title}</Heading>
       {sub && <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">{sub}</p>}
       {aside}
     </Reveal>
