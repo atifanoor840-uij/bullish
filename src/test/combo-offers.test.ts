@@ -115,7 +115,7 @@ describe("Combo offers", () => {
     expect(comboItems(offer)).toEqual([{ model: "Two Step", size: 5000 }, { model: "Two Step", size: 3000 }]);
     expect(comboPriceOf(offer)).toBe(10);
     expect(offerSummary(offer)).toBe("$5K Two Step + $3K Two Step · $10");
-    expect(bullishIdForPrice(10)).toBe("115");
+    expect(bullishIdForPrice(10)).toBe("usd-10");
   });
 
   it("charges the exact fixed $10 combo price regardless of payment method, coupon, or addons", async () => {

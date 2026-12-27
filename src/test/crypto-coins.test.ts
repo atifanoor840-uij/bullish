@@ -19,8 +19,10 @@ describe("crypto coins at checkout", () => {
 });
 
 describe("card products", () => {
-  it("does not offer card for totals whose product is missing on the card checkout", () => {
-    for (const total of [6, 15, 36, 42, 99, 111, 141, 243]) expect(bullishIdForPrice(total)).toBeUndefined();
-    for (const total of [9, 10, 14, 58]) expect(bullishIdForPrice(total)).toBeDefined();
+  it("uses the product named after the total", () => {
+    for (const total of [5, 10, 47, 300]) expect(bullishIdForPrice(total)).toBe(`usd-${total}`);
+  });
+  it("does not offer card for totals it cannot charge exactly", () => {
+    for (const total of [0, 4, 9.4, 9.5, 301, 807, NaN]) expect(bullishIdForPrice(total)).toBeUndefined();
   });
 });

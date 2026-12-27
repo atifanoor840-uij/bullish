@@ -51,7 +51,7 @@ describe("paying an order", () => {
   });
 
   it("switches a card order without a card product to crypto", async () => {
-    store.order["paymentMethod"] = "Card";
+    Object.assign(store.order, { paymentMethod: "Card", amountPaid: 303 });
     await expect(pay({})).rejects.toThrow(/not available/);
     expect((await pay({ coin: "usdtbsc" })).provider).toBe("nowpayments");
     expect(store.order["paymentMethod"]).toBe("Crypto");
@@ -61,7 +61,7 @@ describe("paying an order", () => {
     Object.assign(store.order, { paymentMethod: "Card", amountPaid: 9 });
     const r = await pay({ coin: "ltc" });
     expect(r.provider).toBe("bullish");
-    expect(r.checkoutUrl).toContain("id=101");
+    expect(r.checkoutUrl).toContain("id=usd-9&");
     expect(gateway).not.toHaveBeenCalled();
   });
 });

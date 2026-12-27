@@ -364,7 +364,7 @@ export async function bullishWebhook(ctx: Ctx) {
   }
 
   const platform = /platform=([A-Za-z0-9]+)/.exec(order.gatewayRef || "")?.[1] || "MT5";
-  const productId = /^bullish:(\d+)/.exec(order.gatewayRef || "")?.[1] || "";
+  const productId = /^bullish:(usd-\d+|\d+)/.exec(order.gatewayRef || "")?.[1] || "";
   const paymentId = String(d.paymentId || d.payment_id || d.id || e.id || "paid");
   await activateOrder(order, { status: "Paid", gatewayRef: `bullish:${productId}:${paymentId}:platform=${platform}` });
   return json({ success: true, orderId: order.id, status: "Paid" });

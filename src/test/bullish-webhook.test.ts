@@ -43,6 +43,12 @@ describe("Bullish payment-success webhook", () => {
     expect(store.activated[0]).toMatchObject({ patch: { status: "Paid", gatewayRef: "bullish:101:pay_1:platform=MT5" } });
   });
 
+  it("keeps a usd product id in the paid order's reference", async () => {
+    store.order!["gatewayRef"] = "bullish:usd-9:platform=MT4";
+    await call({ event: "payment.succeeded", orderId: "o-123456", amount: 9, paymentId: "pay_1" }, { authorization: `Bearer ${SECRET}` });
+    expect(store.activated[0]).toMatchObject({ patch: { gatewayRef: "bullish:usd-9:pay_1:platform=MT4" } });
+  });
+
   it("accepts an HMAC signature and finds the order from the title", async () => {
     const body = { type: "payment.succeeded", data: { title: "Flex $100K · Order o-123456", amount: 9 } };
     const sig = await hmacHex(SECRET, JSON.stringify(body));
