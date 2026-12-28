@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Copy, Gift } from "lucide-react";
 import { propApi } from "@/lib/propApi";
-import { isLive, isPublic } from "@/lib/offers";
+import { bogoHeadline, isLive, isPublic } from "@/lib/offers";
 import { sizeLabel } from "@/lib/portal";
 
 export type Promo = {
-  bogo: { buy: number; free: number; sizes: number[] } | undefined;
+  bogo: { headline: string; sizes: number[] } | undefined;
   coupon: { code: string; off: number } | undefined;
   /** Earliest real end date of the offers shown. */
   endsAt: number | undefined;
@@ -20,12 +20,13 @@ export function usePromo() {
       propApi.catalog.offers().then((r) => r.offers).catch(() => []),
       propApi.catalog.coupons().then((r) => r.coupons ?? []).catch(() => []),
     ]).then(([offers, coupons]) => {
-      const bogo = offers.find((o) => o.type === "bogo" && isLive(o) && isPublic(o));
+      const bogos = offers.filter((o) => o.type === "bogo" && isLive(o) && isPublic(o));
+      const bogo = bogos[0];
       const coupon = coupons.filter((c) => c.status === "active" && !c.isExpired).sort((a, b) => b.discountPercent - a.discountPercent)[0];
       if (!bogo && !coupon) return null;
-      const ends = [bogo?.expiresAt, coupon?.expiresAt].filter((d): d is string => !!d).map((d) => new Date(d).getTime());
+      const ends = [...bogos.map((o) => o.expiresAt), coupon?.expiresAt].filter((d): d is string => !!d).map((d) => new Date(d).getTime());
       return {
-        bogo: bogo && { buy: bogo.buyQuantity || 1, free: bogo.freeQuantity || 1, sizes: (bogo.accountSizes ?? []).map(Number).sort((a, b) => a - b) },
+        bogo: bogo && { headline: bogoHeadline(bogos), sizes: (bogo.accountSizes ?? []).map(Number).sort((a, b) => a - b) },
         coupon: coupon && { code: coupon.code, off: coupon.discountPercent },
         endsAt: ends.length ? Math.min(...ends) : undefined,
       };
@@ -78,7 +79,7 @@ export function OfferCard({ promo }: { promo: Promo }) {
           <div className="flex items-center gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold text-primary-foreground"><Gift className="h-6 w-6" /></span>
             <div>
-              <p className="font-display text-2xl leading-tight font-bold sm:text-3xl">Buy {bogo.buy}, get {bogo.free} free</p>
+              <p className="font-display text-2xl leading-tight font-bold sm:text-3xl">{bogo.headline}</p>
               <p className="mt-1 text-sm text-muted-foreground">{bogo.sizes.length ? `On ${bogo.sizes.map(sizeLabel).join(", ")} accounts` : "On every account size"}</p>
             </div>
           </div>

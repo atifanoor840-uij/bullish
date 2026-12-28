@@ -3,6 +3,7 @@ import { Check, Gift, Menu, Timer, X } from "lucide-react";
 import { assurances, navLinks, stats } from "@/lib/site-data";
 import { assets, changePct, fmtPrice, getQuote, useQuotes } from "@/lib/live-prices";
 import { Logo } from "@/components/site/primitives";
+import { bogoHeadline } from "@/lib/offers";
 import { useCatalog } from "./catalog";
 import { Wrap, btnGlass, btnWhite, external, localHref } from "./ui";
 
@@ -108,7 +109,7 @@ function OfferCard() {
         <span className="min-w-0 flex-1">
           <span className="block text-lg leading-tight font-semibold sm:text-2xl">
             {bogo
-              ? `Buy ${bogo.buyQuantity || 1}, get ${bogo.freeQuantity || 1} free`
+              ? bogoHeadline(catalog.offers.filter((o) => o.type === "bogo"))
               : "Limited-time discount"}
           </span>
           <span className="mt-0.5 block text-sm text-[#a9c1ff] sm:text-base">

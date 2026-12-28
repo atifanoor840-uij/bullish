@@ -59,3 +59,26 @@ export function offerSummary(o: Offer) {
 
 /** Badge text for a size chip, e.g. "+1 free". */
 export const bogoBadge = (o: Offer) => `+${o.freeQuantity || 1} free`;
+
+/** What the offer popup shows for one program: its live BOGO, or undefined when only the coupon applies. */
+export type Reel = { model: string; bogo: Offer | undefined };
+
+const REEL_MODELS = ["Instant", "One Step", "Two Step"];
+
+/** One reel per program. A program without a live BOGO is kept only when a coupon can stand in for it. */
+export function offerReels(offers: Offer[], hasCoupon: boolean): Reel[] {
+  const bogos = offers.filter((o) => o.type === "bogo" && isLive(o) && isPublic(o));
+  return REEL_MODELS.map((model) => ({
+    model,
+    bogo: bogos
+      .filter((o) => covers({ ...o, accountSizes: [] }, model, 0))
+      .sort((a, b) => (b.freeQuantity || 1) - (a.freeQuantity || 1))[0],
+  })).filter((r) => r.bogo || hasCoupon);
+}
+
+/** One line for all live BOGOs together: "up to" when programs get different amounts. */
+export function bogoHeadline(bogos: Offer[]) {
+  const free = bogos.map((o) => o.freeQuantity || 1);
+  const most = Math.max(...free);
+  return `Buy ${bogos[0]?.buyQuantity || 1}, get ${free.every((n) => n === most) ? "" : "up to "}${most} free`;
+}

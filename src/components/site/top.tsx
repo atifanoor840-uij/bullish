@@ -17,7 +17,7 @@ function OfferBar() {
         {promo.bogo && (
           <>
             <span className="rounded-full bg-background px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">BOGO</span>
-            <span className="hidden sm:inline">Buy {promo.bogo.buy}, get {promo.bogo.free} free</span>
+            <span className="hidden sm:inline">{promo.bogo.headline}</span>
           </>
         )}
         {promo.coupon && <span className="rounded-full bg-loss px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">{promo.coupon.off}% OFF</span>}

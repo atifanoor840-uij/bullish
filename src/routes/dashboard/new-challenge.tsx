@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Bitcoin, CreditCard, Lock, ShieldCheck, Tag, X } from "lucide-react";
 import { Button, Card, EmptyState, ErrorNote, Loading, Note, PageHeader, cx, useApi } from "@/components/portal/ui";
+import { OfferPopup } from "@/components/landing/offer-popup";
 import { PayOrder } from "@/components/portal/Checkout";
 import { CoinPicker, useCoin } from "@/components/portal/CoinPicker";
 import { DealBanner, DealTimer } from "@/components/portal/DealUrgency";
@@ -244,6 +245,7 @@ function NewChallenge() {
 
   return (
     <>
+      <OfferPopup place="buy" />
       <PageHeader title="Buy a challenge" subtitle="Pick a program, choose your size and check out." />
       {deal && <DealBanner deal={deal} saving={base - total} onEnd={() => void reload()} />}
 

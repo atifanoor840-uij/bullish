@@ -1,136 +1,213 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Gift } from "lucide-react";
-import { DealTimer } from "@/components/portal/DealUrgency";
-import { discountFor } from "@/components/plan-picker";
+import { useEffect, useState, type CSSProperties } from "react";
+import { ArrowRight, Check, Copy, Sparkle } from "lucide-react";
+import { PLAN_TYPE, type Model } from "@/components/plan-picker";
+import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
+import { LogoMark, SantaHat } from "@/components/site/primitives";
 import { useCatalog } from "@/components/start/catalog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { dealFor } from "@/lib/deal";
-import { price, sizeLabel } from "@/lib/portal";
-import { computeCheckoutTotal } from "@/lib/propApi";
+import { offerReels, type Reel } from "@/lib/offers";
+import { fmtDate, sizeLabel } from "@/lib/portal";
 
-const SEEN_KEY = "bullish:offer-popup";
-const DELAY_MS = 6000;
 const AGAIN_MS = 86_400_000;
+/** The buy page is where the offer matters, so it opens almost at once there. */
+const DELAY_MS = { landing: 6000, buy: 1200 };
 
-/** True when this visitor closed the popup for this coupon less than a day ago. */
-function seenRecently(code: string) {
+/** True when this visitor already saw this exact offer, on this page, less than a day ago. */
+function seenRecently(key: string, offer: string) {
   try {
-    const [seenCode, at] = (localStorage.getItem(SEEN_KEY) ?? "").split("|");
-    return seenCode === code && Date.now() - Number(at) < AGAIN_MS;
+    const [seen, at] = (localStorage.getItem(key) ?? "").split("|");
+    return seen === offer && Date.now() - Number(at) < AGAIN_MS;
   } catch {
     return false;
   }
 }
 
+/** "on $50K, $100K accounts" when every BOGO shares its sizes. */
+function sizesText(reels: Reel[]) {
+  const lists = reels
+    .filter((r) => r.bogo)
+    .map((r) =>
+      (r.bogo!.accountSizes ?? [])
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map(sizeLabel)
+        .join(", "),
+    );
+  if (!lists.some(Boolean)) return "";
+  return lists.every((l) => l === lists[0])
+    ? `Free accounts on ${lists[0]} sizes`
+    : "Free accounts on selected sizes";
+}
+
 /**
- * Landing page popup for the best live coupon. Everything in it comes from the CRM, so it stops
- * appearing when the coupon ends. Shown a few seconds after arrival, once a day per coupon.
+ * Slot machine popup, one reel per program. Everything in it comes from the CRM, so it only promises
+ * the free accounts an order really gets. Shown once a day per offer and page.
  */
-export function OfferPopup() {
+export function OfferPopup({ place }: { place: "landing" | "buy" }) {
   const catalog = useCatalog();
-  const coupon = catalog?.coupon;
-  const code = coupon?.code;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const coupon = catalog?.coupon;
+  const reels = offerReels(catalog?.offers ?? [], !!coupon);
+  const offer = reels.length
+    ? [
+        coupon?.code ?? "",
+        ...reels.map((r) => (r.bogo ? `${r.bogo.id}:${r.bogo.freeQuantity}` : "-")),
+      ].join()
+    : "";
+
   useEffect(() => {
-    if (!code || seenRecently(code)) return;
+    const key = `bullish:offer-popup:${place}`;
+    if (!offer || seenRecently(key, offer)) return;
     const id = setTimeout(() => {
       setOpen(true);
       try {
-        localStorage.setItem(SEEN_KEY, `${code}|${Date.now()}`);
+        localStorage.setItem(key, `${offer}|${Date.now()}`);
       } catch {
         /* private mode: it may show again on the next visit */
       }
-    }, DELAY_MS);
+    }, DELAY_MS[place]);
     return () => clearTimeout(id);
-  }, [code]);
+  }, [offer, place]);
 
-  if (!coupon) return null;
+  if (!offer) return null;
 
-  const totals = (catalog.plans ?? [])
-    .filter((p) => p.model !== "Flex")
-    .map((p) =>
-      computeCheckoutTotal({
-        catalogPrice: p.price,
-        discountPercent: discountFor(p, coupon.discountPercent),
-      }),
-    );
-  const deal = dealFor({ coupon });
-  const bogo = catalog.bogo;
+  const festive = new Date().getMonth() === 11;
+  const bogos = reels.flatMap((r) => r.bogo ?? []);
+  const starts = bogos
+    .flatMap((o) => o.startsAt ?? [])
+    .sort()
+    .at(-1);
+  const ends = [...bogos, ...(coupon ? [coupon] : [])].flatMap((o) => o.expiresAt ?? []).sort()[0];
+  const sizes = sizesText(reels);
 
   const copy = () =>
     void navigator.clipboard
-      ?.writeText(coupon.code)
+      ?.writeText(coupon!.code)
       .then(() => setCopied(true))
       .catch(() => {});
 
+  const choose = () => {
+    if (coupon) window.dispatchEvent(new CustomEvent(APPLY_COUPON_EVENT, { detail: coupon.code }));
+    setOpen(false);
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="blue-theme offer-popup z-[9999] max-h-[calc(100dvh-2rem)] overflow-y-auto w-[calc(100vw-2rem)] max-w-md gap-0 rounded-2xl border-primary/40 bg-card p-6 text-center text-foreground sm:rounded-2xl">
-        <DialogTitle className="font-display text-4xl leading-tight font-bold tracking-normal sm:text-5xl">
-          {coupon.discountPercent}% off
-        </DialogTitle>
-        <DialogDescription className="mt-2 text-base text-muted-foreground">
-          1-Step, 2-Step and Instant simulated accounts
-          {totals.length > 0 && (
-            <>
-              , now from{" "}
-              <span className="font-semibold text-foreground">{price(Math.min(...totals))}</span>
-            </>
-          )}
-          .
-        </DialogDescription>
+      <DialogContent
+        // Start at the top, not scrolled down to the first button.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+        className="blue-theme offer-popup z-[9999] block max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[min(46rem,max(22rem,calc(100dvh-1.5rem)))] overflow-x-hidden overflow-y-auto border-0 p-0 sm:rounded-3xl"
+      >
+        <div className="op-scene" data-festive={festive || undefined}>
+          <div className="op-stage">
+            <div className="op-top">
+              <span className="op-brand">
+                <span className="relative">
+                  <LogoMark className="op-logo" />
+                  {festive && <SantaHat className="op-hat" />}
+                </span>
+                BULLISH4EX
+              </span>
+              <span className="op-limited">
+                <Sparkle aria-hidden />
+                Limited time offer
+              </span>
+            </div>
 
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={`Copy code ${coupon.code}`}
-          className="mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-dashed border-primary/60 bg-primary/10 px-4 font-display text-xl font-bold tracking-wider transition hover:bg-primary/20"
-        >
-          {coupon.code}
-          {copied ? (
-            <Check className="h-4 w-4 text-profit" aria-hidden />
-          ) : (
-            <Copy className="h-4 w-4 text-muted-foreground" aria-hidden />
-          )}
-          <span className="sr-only" role="status">
-            {copied ? "Copied" : ""}
-          </span>
-        </button>
+            <div className="op-machine">
+              <span className="op-lever" aria-hidden />
+              <DialogTitle className="op-title">
+                <span>{festive ? "Year-End" : "Special"}</span> Offer
+              </DialogTitle>
 
-        {bogo && (
-          <p className="mt-4 flex items-start justify-center gap-2 text-sm text-muted-foreground">
-            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-profit" aria-hidden />
-            <span>
-              Buy {bogo.buyQuantity || 1}, get {bogo.freeQuantity || 1} free
-              {bogo.accountSizes?.length
-                ? ` on selected ${bogo.accountSizes
-                    .map(Number)
-                    .sort((a, b) => a - b)
-                    .map(sizeLabel)
-                    .join(", ")} accounts`
-                : ""}
-            </span>
-          </p>
-        )}
+              <div className="op-frame">
+                <Bulbs />
+                <ul className="op-reels">
+                  {reels.map((r, i) => {
+                    const buy = r.bogo?.buyQuantity || 1;
+                    const free = r.bogo?.freeQuantity || 1;
+                    return (
+                      <li key={r.model} style={{ "--i": i } as CSSProperties}>
+                        <div className="op-reel">
+                          <span className="op-model">{PLAN_TYPE[r.model as Model]}</span>
+                          <span className="op-buy">{r.bogo ? `Buy ${buy}, get` : "Save"}</span>{" "}
+                          <strong>{r.bogo ? free : `${coupon!.discountPercent}%`}</strong>{" "}
+                          <span className={`op-free ${r.bogo ? "" : "op-off"}`}>
+                            {r.bogo ? "Free" : "Off"}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
 
-        <a
-          href={`/pricing?coupon=${encodeURIComponent(coupon.code)}`}
-          className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 font-semibold text-white transition hover:brightness-110"
-        >
-          See discounted prices
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </a>
-        {deal && <DealTimer deal={deal} className="mt-4 justify-center" />}
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mx-auto mt-2 min-h-11 px-4 text-sm text-muted-foreground transition hover:text-foreground"
-        >
-          No thanks
-        </button>
+              {coupon && (
+                <p className="op-code">
+                  {bogos.length ? "Plus " : ""}
+                  {coupon.discountPercent}% off
+                  <button type="button" onClick={copy} aria-label={`Copy code ${coupon.code}`}>
+                    {coupon.code}
+                    {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                  </button>
+                  <span className="sr-only" role="status">
+                    {copied ? "Copied" : ""}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="op-foot">
+            {place === "buy" ? (
+              <button type="button" onClick={choose} className="op-cta">
+                Choose my account <ArrowRight aria-hidden />
+              </button>
+            ) : (
+              <a
+                href={`/pricing${coupon ? `?coupon=${encodeURIComponent(coupon.code)}` : ""}`}
+                className="op-cta"
+              >
+                Choose my account <ArrowRight aria-hidden />
+              </a>
+            )}
+            <DialogDescription className="op-dates">
+              {ends && (
+                <b>
+                  Exclusive offer {starts ? "from" : "until"}{" "}
+                  <span className="whitespace-nowrap">
+                    {starts && `${fmtDate(starts)} – `}
+                    {fmtDate(ends)}
+                  </span>
+                </b>
+              )}
+              <span>{sizes ? `${sizes}. ` : ""}Simulated accounts.</span>
+            </DialogDescription>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Marquee lights above and below the reels. */
+function Bulbs() {
+  const row = (side: string, n: number) => (
+    <span className={`op-bulbs op-bulbs-${side}`}>
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+  return (
+    <span aria-hidden>
+      {row("top", 18)}
+      {row("bottom", 18)}
+    </span>
   );
 }

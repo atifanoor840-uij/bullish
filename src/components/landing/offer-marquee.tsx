@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Gift, Tag } from "lucide-react";
+import { PLAN_TYPE, type Model } from "@/components/plan-picker";
 import { useTickerData } from "@/components/portal/OffersTicker";
 import { comboPriceOf } from "@/lib/offers";
 import { fmtDate, price, sizeLabel } from "@/lib/portal";
@@ -10,9 +11,10 @@ import { assurances } from "@/lib/site-data";
 function offerText(o: Offer): [title: string, detail: string] {
   if (o.type === "bogo") {
     const sizes = [...(o.accountSizes ?? [])].map(Number).sort((a, b) => a - b);
+    const programs = (o.models ?? []).map((x) => PLAN_TYPE[x as Model] ?? x).join(", ");
     return [
       `Buy ${o.buyQuantity || 1}, get ${o.freeQuantity || 1} free`,
-      sizes.length ? `on ${sizes.map(sizeLabel).join(", ")} accounts` : "on every account size",
+      `on ${programs ? `${programs}: ` : ""}${sizes.length ? `${sizes.map(sizeLabel).join(", ")} accounts` : "every account size"}`,
     ];
   }
   if (o.type === "combo") return [o.name, `both for ${price(comboPriceOf(o))}`];

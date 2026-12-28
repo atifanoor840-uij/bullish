@@ -75,7 +75,7 @@ function Index() {
     <MotionConfig reducedMotion="user">
       <EveryTradePage>
         <OfferMarquee />
-        <OfferPopup />
+        <OfferPopup place="landing" />
         <main>
           <EveryTradeHero />
           <TradingCollage />
