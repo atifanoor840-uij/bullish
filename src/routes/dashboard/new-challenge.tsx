@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ErrorNote, Loading, Note, PageHeader, cx, use
 import { OfferPopup } from "@/components/landing/offer-popup";
 import { PayOrder } from "@/components/portal/Checkout";
 import { CoinPicker, useCoin } from "@/components/portal/CoinPicker";
-import { DealBanner, DealTimer } from "@/components/portal/DealUrgency";
+import { DealBanner, DealTimer, FreeOffers } from "@/components/portal/DealUrgency";
 import { dealFor } from "@/lib/deal";
 import { ApiError, computeCheckoutTotal, propApi, type Order, type PricingPlan } from "@/lib/propApi";
 import { fmtDate, money, price, sizeLabel } from "@/lib/portal";
@@ -13,7 +13,7 @@ import {
   BundleGrid, DEFAULT_SIZE, PLAN_TYPE, PickerSection, ProgramTabs, Row, SizeGrid, TypeTabs, activeModel, discountFor, optionCls, pickSize, plansOf,
   type Model, type Program,
 } from "@/components/plan-picker";
-import { bogoFor, comboFor, comboItems, comboPriceOf, isLive, isPublic } from "@/lib/offers";
+import { bogoFor, comboFor, comboItems, comboPriceOf, covers, isLive, isPublic, offerReels, type Reel } from "@/lib/offers";
 import { trackPixel } from "@/lib/metaPixel";
 import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
 import { bullishIdForPrice } from "@/lib/bullishCheckout";
@@ -236,6 +236,16 @@ function NewChallenge() {
   }
 
   const deal = productId ? dealFor({ coupon, offer: combo ?? bogo }) : null;
+  const reels = offerReels(data.offers, false);
+  const pickOffer = ({ model: m, bogo: o }: Reel) => {
+    setProgram("standard");
+    setStandardModel(m as Model);
+    // The offer may not include the size picked now: move to one that gets the free accounts.
+    const own = plansOf(data.plans, m as Model);
+    if (o && !covers(o, m, size)) setSize(own.find((p) => covers(o, m, p.size))?.size ?? size);
+    setErr("");
+  };
+  const freeOffers = <FreeOffers reels={reels} labelOf={(m) => PLAN_TYPE[m as Model]} selected={bogo && plan?.model} onPick={pickOffer} />;
   const refundable = plan?.model === "One Step" || plan?.model === "Two Step";
   const title = combo ? combo.name : plan ? `${plan.model === "Flex" ? "Pay After Pass" : PLAN_TYPE[plan.model]} · ${sizeLabel(plan.size)}` : "";
   const methods: { id: Method; sub: string; icon: ReactNode; disabled?: boolean }[] = [
@@ -247,7 +257,7 @@ function NewChallenge() {
     <>
       <OfferPopup place="buy" />
       <PageHeader title="Buy a challenge" subtitle="Pick a program, choose your size and check out." />
-      {deal && <DealBanner deal={deal} saving={base - total} onEnd={() => void reload()} />}
+      {deal ? <DealBanner deal={deal} saving={base - total} onEnd={() => void reload()}>{freeOffers}</DealBanner> : <div className="mb-6 empty:hidden [&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">{freeOffers}</div>}
 
       <div className={cx("grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]", productId && "pb-20 lg:pb-0")}>
         <Card className="space-y-7 p-4 sm:p-6">
