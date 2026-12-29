@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, CreditCard, Megaphone, Percent, RefreshCw, RotateCcw, Send, ShoppingCart, Tag, UserPlus } from "lucide-react";
+import { BadgeCheck, CreditCard, Gift, Megaphone, Percent, RefreshCw, RotateCcw, Send, ShoppingCart, Tag, UserPlus } from "lucide-react";
 import {
   Badge, Button, Card, CardHeader, EmptyState, ErrorNote, Field, Loading, Modal, Note, PageHeader, SearchInput, cx, inputCls, useAction, useApi,
 } from "@/components/portal/ui";
@@ -17,6 +17,7 @@ const ICONS: Record<FollowUpSegmentId, typeof Send> = {
   all_traders: Megaphone,
   crypto_extra_5: Percent,
   pricing: Tag,
+  offers: Gift,
 };
 const sizeLabel = (n: number) => (n >= 1000 ? `$${+(n / 1000).toFixed(1)}K` : `$${n}`);
 const RECENT_MS = 3 * 864e5;
@@ -27,7 +28,15 @@ const NEW_MS = 30 * 60_000;
 const PLACEHOLDERS = ["{{name}}", "{{plan}}", "{{amount}}", "{{orderId}}", "{{coupon}}", "{{account}}"];
 const ACCOUNT_SIZES = ["$5K", "$10K", "$25K", "$50K", "$100K", "$200K"];
 
+/** Ready-made email for one live offer, with the best coupon when the offer takes one. */
+const offerDraft = (data: FollowUpData, offer: FollowUpData["offers"][number]): FollowUpDraft => {
+  const { ctaPath, ...copy } = offer.preset;
+  const best = [...data.coupons].sort((a, b) => b.discountPercent - a.discountPercent)[0];
+  return { ...copy, ctaUrl: ctaPath, coupon: offer.takesCoupon ? (best?.code ?? "") : "", account: "", offerId: offer.id };
+};
+
 const draftFor = (data: FollowUpData, id: FollowUpSegmentId): FollowUpDraft => {
+  if (id === "offers" && data.offers[0]) return offerDraft(data, data.offers[0]);
   const p = data.presets[id];
   const draft: FollowUpDraft = { subject: p.subject, title: p.title, message: p.message, ctaLabel: p.ctaLabel, ctaUrl: p.ctaPath, coupon: "", account: id === "crypto_extra_5" ? "$100K" : "" };
   if (id === "pricing") {
@@ -179,7 +188,9 @@ function AdminFollowUps() {
   const setPlans = (ids: Set<string>) => draft && setDraft({ ...draft, planIds: (data?.plans ?? []).filter((p) => ids.has(p.id)).map((p) => p.id) });
   const togglePlan = (id: string) => { const n = new Set(planIds); if (n.has(id)) n.delete(id); else n.add(id); setPlans(n); };
   const models = [...new Set((data?.plans ?? []).map((p) => p.model))];
-  const needsPlans = segment === "pricing" && !planIds.size;
+  const offer = segment === "offers" ? data?.offers.find((o) => o.id === draft?.offerId) : undefined;
+  // The price list needs plans; an offer email needs an offer that is still live.
+  const incomplete = (segment === "pricing" && !planIds.size) || (segment === "offers" && !offer);
   const count = selected.size;
   const splitOrders = hasOrder && perOrder;
   const chosen = (seg?.recipients ?? []).filter((r) => selected.has(r.userId));
@@ -311,8 +322,32 @@ function AdminFollowUps() {
 
             {/* Composer + preview */}
             <Card className="min-w-0">
-              <CardHeader title="Email" actions={<Button size="sm" variant="ghost" onClick={() => setDraft(draftFor(data, segment))}><RotateCcw className="h-3.5 w-3.5" />Reset</Button>} />
+              <CardHeader title="Email" actions={<Button size="sm" variant="ghost" onClick={() => setDraft(offer ? offerDraft(data, offer) : draftFor(data, segment))}><RotateCcw className="h-3.5 w-3.5" />Reset</Button>} />
               <div className="space-y-4 p-5">
+                {segment === "offers" && (
+                  <Field label="Offer" hint="Each offer has its own email. Prices, sizes and end dates come live from the CRM.">
+                    {!data.offers.length ? (
+                      <Note tone="warning">No live offer right now. Add or activate one on the Offers page first.</Note>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.offers.map((o) => (
+                          <button
+                            key={o.id}
+                            type="button"
+                            aria-pressed={o.id === offer?.id}
+                            onClick={() => setDraft(offerDraft(data, o))}
+                            className={cx(
+                              "rounded-md border px-2.5 py-1.5 text-xs transition",
+                              o.id === offer?.id ? "border-primary/60 bg-primary/[0.12] text-foreground" : "border-white/10 text-muted-foreground hover:border-white/20",
+                            )}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </Field>
+                )}
                 {segment === "pricing" && (
                   <Field label={`Accounts in the price list · ${planIds.size} selected`} hint="Selected accounts are shown with their live price in the email (coupon discount applied if you pick one).">
                     {!data.plans.length ? (
@@ -378,19 +413,19 @@ function AdminFollowUps() {
                   <Field label="Button text"><input value={draft.ctaLabel} onChange={set("ctaLabel")} className={inputCls} /></Field>
                   <Field label="Button link" hint="A path like /pricing or a full URL"><input value={draft.ctaUrl} onChange={set("ctaUrl")} className={inputCls} /></Field>
                 </div>
-                <Field label="Coupon (optional)">
+                {(!offer || offer.takesCoupon) && <Field label="Coupon (optional)">
                   <select value={draft.coupon} onChange={set("coupon")} className={inputCls}>
                     <option value="">No coupon</option>
                     {data.coupons.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.discountPercent}% off</option>)}
                   </select>
-                </Field>
+                </Field>}
 
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Preview{preview?.subject && <span className="ml-2 text-foreground">“{preview.subject}”</span>}</p>
                   <iframe title="Email preview" sandbox="" srcDoc={preview?.html ?? ""} className="h-[26rem] w-full rounded-lg border border-white/10 bg-[#e6eefb]" />
                 </div>
 
-                <Button variant="primary" className="w-full" busy={busy === "send"} disabled={!count || needsPlans || !draft.subject || !draft.title || !draft.message || !data.emailConfigured} onClick={() => setConfirm(true)}>
+                <Button variant="primary" className="w-full" busy={busy === "send"} disabled={!count || incomplete || !draft.subject || !draft.title || !draft.message || !data.emailConfigured} onClick={() => setConfirm(true)}>
                   <Send className="h-4 w-4" />Send to {count} {count === 1 ? "person" : "people"}{splitOrders && ` · ${emailCount} email${emailCount === 1 ? "" : "s"}`}
                 </Button>
                 {note && <Note tone={note.tone}>{note.text}</Note>}

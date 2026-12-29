@@ -9,12 +9,16 @@ export type EmailOptions = {
   cta?: { label: string; url: string };
   /** Label/value rows shown in a summary box (e.g. order details). */
   details?: [string, string][];
+  /** Short line under the button, in place of the plain link. May contain HTML. */
+  ctaNote?: string;
+  /** Extra table rows (HTML) between the button and the footer. */
+  after?: string;
   /** Colour of the strip on top of the card. */
   tone?: "info" | "success" | "warning" | "error";
 };
 
-const FONT = "Archivo,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const C = { page: "#e6eefb", card: "#ffffff", box: "#f2f6ff", line: "#d3dff3", ink: "#0a1633", text: "#4a5878", navy: "#0b1b3f", brand: "#0057ff" };
+export const FONT = "Archivo,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const C = { page: "#e6eefb", card: "#ffffff", box: "#f2f6ff", line: "#d3dff3", ink: "#0a1633", text: "#4a5878", navy: "#0b1b3f", brand: "#0057ff" };
 const STRIP = { info: C.brand, success: "#047857", warning: "#b45309", error: "#d0213f" };
 
 /** Inbox preview: the first line of the message, without tags. */
@@ -39,13 +43,17 @@ export function emailHtml(title: string, message: string, opts: EmailOptions = {
         </table></td></tr>`
     : "";
 
+  // With a note the button is full width, so the offer reads as one clear step.
+  const wide = !!opts.ctaNote;
   const cta = opts.cta
     ? `<tr><td style="padding:18px 36px 6px">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${C.navy}" style="background:${C.navy};border-radius:999px">
-          <a href="${opts.cta.url}" style="display:inline-block;padding:15px 30px;color:#ffffff;text-decoration:none;font:600 15px/1 ${FONT};border-radius:999px">${opts.cta.label}</a>
+        <table role="presentation"${wide ? ` width="100%"` : ""} cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${wide ? C.brand : C.navy}" style="background:${wide ? C.brand : C.navy};border-radius:999px">
+          <a href="${opts.cta.url}" style="display:${wide ? "block" : "inline-block"};padding:15px 30px;color:#ffffff;text-decoration:none;font:600 15px/1 ${FONT};border-radius:999px">${opts.cta.label}</a>
         </td></tr></table>
       </td></tr>
-      <tr><td style="padding:12px 36px 0;color:${C.text};font:12px/1.6 ${FONT}">If the button doesn't work, open this link:<br><a href="${opts.cta.url}" style="color:${C.brand};word-break:break-all">${opts.cta.url}</a></td></tr>`
+      ${opts.ctaNote
+        ? `<tr><td align="center" style="padding:10px 36px 0;color:${C.text};font:13px/1.6 ${FONT}">${opts.ctaNote}</td></tr>`
+        : `<tr><td style="padding:12px 36px 0;color:${C.text};font:12px/1.6 ${FONT}">If the button doesn't work, open this link:<br><a href="${opts.cta.url}" style="color:${C.brand};word-break:break-all">${opts.cta.url}</a></td></tr>`}`
     : "";
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${title}</title></head>
@@ -64,6 +72,7 @@ export function emailHtml(title: string, message: string, opts: EmailOptions = {
           <tr><td style="padding:4px 36px 14px;color:${C.text};font:15px/1.65 ${FONT}">${message.replace(/\n/g, "<br>\n")}</td></tr>
           ${details}
           ${cta}
+          ${opts.after ?? ""}
           <tr><td style="padding:30px 36px 0"><div style="border-top:1px solid ${C.line};line-height:1px;font-size:0">&nbsp;</div></td></tr>
           <tr><td style="padding:14px 36px 32px;color:${C.text};font:13px/1.6 ${FONT}">Need help? Just reply to this email or contact <a href="mailto:support@bullish4ex.site" style="color:${C.brand};text-decoration:none">support@bullish4ex.site</a>.</td></tr>
         </table>

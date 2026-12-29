@@ -59,20 +59,22 @@ export type InventoryItem = {
   externalStatisticsId?: string; graphLink?: string; status: "available" | "delivered"; orderId?: string; createdAt?: string;
 };
 
-export type FollowUpSegmentId = "unpaid_orders" | "unverified" | "no_orders" | "failed_challenge" | "all_traders" | "crypto_extra_5" | "pricing";
+export type FollowUpSegmentId = "unpaid_orders" | "unverified" | "no_orders" | "failed_challenge" | "all_traders" | "crypto_extra_5" | "pricing" | "offers";
 export type FollowUpRecipient = {
   userId: string; name: string; email: string; createdAt: string;
   orderId?: string; plan?: string; amount?: number; orderDate?: string; lastFollowUpAt?: string | null;
   /** Every matching order of this user, newest first. */
   orders?: { orderId: string; plan: string; amount: number; orderDate: string; status: string }[];
 };
-export type FollowUpDraft = { subject: string; title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; account?: string; planIds?: string[] };
+export type FollowUpDraft = { subject: string; title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; account?: string; planIds?: string[]; offerId?: string };
 export type FollowUpPlan = { id: string; model: string; size: number; price: number; realPrice?: number };
 export type FollowUpData = {
   segments: { id: FollowUpSegmentId; label: string; description: string; recipients: FollowUpRecipient[] }[];
   presets: Record<FollowUpSegmentId, { subject: string; title: string; message: string; ctaLabel: string; ctaPath: string }>;
   coupons: { code: string; discountPercent: number }[];
   plans: FollowUpPlan[];
+  /** Live public offers, each with its own ready-made email. */
+  offers: { id: string; label: string; takesCoupon: boolean; preset: { subject: string; title: string; message: string; ctaLabel: string; ctaPath: string } }[];
   siteUrl: string;
   emailConfigured: boolean;
 };

@@ -9,9 +9,10 @@ import { env } from "../env";
 import { emailHtml } from "../email-template";
 import { audit, orderPlan, sendEmail, sizeLabel } from "../core";
 import { HttpError, body, origin, requireAdmin, str, type Ctx } from "../http";
-import type { DBCoupon, DBOrder, DBPricingPlan, DBUser } from "../types";
+import { emailOffers, offerLabel, offerPreset, offerSections, offerTakesCoupon, type OfferCoupon } from "../offer-email";
+import type { DBCoupon, DBOffer, DBOrder, DBPricingPlan, DBUser } from "../types";
 
-export type SegmentId = "unpaid_orders" | "unverified" | "no_orders" | "failed_challenge" | "all_traders" | "crypto_extra_5" | "pricing";
+export type SegmentId = "unpaid_orders" | "unverified" | "no_orders" | "failed_challenge" | "all_traders" | "crypto_extra_5" | "pricing" | "offers";
 
 type OrderRef = { orderId: string; plan: string; amount: number; orderDate: string; status: string };
 type Recipient = {
@@ -34,6 +35,7 @@ export const SEGMENTS: Record<SegmentId, { label: string; description: string }>
   all_traders: { label: "All active traders", description: "Promotions and announcements for every active trader." },
   crypto_extra_5: { label: "5% extra off (crypto)", description: "Promote the extra 5% OFF on crypto payments for $50K, $100K or $200K accounts (the only sizes that get it) — every active trader." },
   pricing: { label: "Pricing", description: "Send the live price list for the accounts you pick — choose exactly which traders get it." },
+  offers: { label: "Live offers", description: "One simple email per live offer (Buy 1 get 2 free, bundles) with live prices — every active trader." },
 };
 
 /** Default copy per segment. Placeholders: {{name}} {{plan}} {{amount}} {{orderId}} {{coupon}}. */
@@ -87,6 +89,14 @@ export const PRESETS: Record<SegmentId, { subject: string; title: string; messag
     ctaLabel: "Get funded now",
     ctaPath: "/dashboard/new-challenge",
   },
+  // Fallback only: each live offer brings its own copy (see offerPreset).
+  offers: {
+    subject: "A live offer for you, {{name}}",
+    title: "Our live offers",
+    message: "Hi {{name}},\nsee the offers you can use today.",
+    ctaLabel: "See the offers",
+    ctaPath: "/dashboard/new-challenge",
+  },
 };
 
 type PriceRow = Pick<DBPricingPlan, "id" | "model" | "size" | "price" | "realPrice">;
@@ -99,6 +109,28 @@ async function activePlans(): Promise<PriceRow[]> {
     .map((p) => ({ id: p.id, model: p.model, size: Number(p.size), price: Number(p.price), ...(p.realPrice ? { realPrice: Number(p.realPrice) } : {}) }))
     .sort((a, b) => MODEL_ORDER.indexOf(a.model) - MODEL_ORDER.indexOf(b.model) || a.size - b.size);
 }
+
+const publicOffers = async (plans: PriceRow[]) => emailOffers(await db.select<DBOffer>("offers", { status: eq("active") }), plans);
+
+/** The email parts for one live offer. Throws once the offer has ended, so an expired one can't be sent. */
+async function offerParts(id: string, coupon?: OfferCoupon) {
+  const plans = await activePlans();
+  const all = await publicOffers(plans);
+  const offer = all.find((o) => o.id === id);
+  if (!offer) throw new HttpError(400, "This offer is not live any more. Pick another one.");
+  if (offerTakesCoupon(offer)) return { ...offerSections(offer, all, plans, coupon), coupon: coupon?.code };
+  // This offer takes no code, but the other offers it lists do: price them with the best live one, like the site does.
+  const best = (await db.select<DBCoupon>("coupons", { status: eq("active") }).catch(() => [] as DBCoupon[]))
+    .filter((c) => !c.expiresAt || time(c.expiresAt) > Date.now())
+    .sort((a, b) => Number(b.discountPercent) - Number(a.discountPercent))[0];
+  const other = best && { code: best.code, discountPercent: Number(best.discountPercent), expiresAt: best.expiresAt ?? null };
+  return { ...offerSections(offer, all, plans, other), coupon: undefined };
+}
+type OfferParts = Awaited<ReturnType<typeof offerParts>>;
+
+/** Puts the coupon in the button link, so checkout opens with it applied. */
+const withCoupon = (url: string, code?: string) =>
+  url && code && !/[?&]coupon=/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}coupon=${encodeURIComponent(code)}` : url;
 
 /** Picks the requested active plans (kept in catalog order). */
 async function pickPlans(raw: unknown): Promise<PriceRow[]> {
@@ -146,7 +178,7 @@ async function computeSegments(): Promise<Record<SegmentId, Recipient[]>> {
   for (const o of orders) byUser.set(o.userId, [...(byUser.get(o.userId) ?? []), o]); // newest first
   const base = (u: DBUser): Recipient => ({ userId: u.id, name: u.name, email: u.email, createdAt: u.createdAt, lastFollowUpAt: last.get(u.id) ?? null });
 
-  const out: Record<SegmentId, Recipient[]> = { unpaid_orders: [], unverified: [], no_orders: [], failed_challenge: [], all_traders: [], crypto_extra_5: [], pricing: [] };
+  const out: Record<SegmentId, Recipient[]> = { unpaid_orders: [], unverified: [], no_orders: [], failed_challenge: [], all_traders: [], crypto_extra_5: [], pricing: [], offers: [] };
   // Plan names are resolved in parallel (one lookup per plan, not per order) so the list stays fast.
   const planNames = new Map<string, string>();
   await Promise.all([...new Set(orders.map((o) => o.planId))].map(async (id) => planNames.set(id, (await orderPlan({ planId: id })).planName)));
@@ -163,6 +195,7 @@ async function computeSegments(): Promise<Record<SegmentId, Recipient[]>> {
     out.all_traders.push(r);
     out.crypto_extra_5.push(r);
     out.pricing.push(r);
+    out.offers.push(r);
     if (u.emailVerified === false) out.unverified.push(r);
     if (!list.length) out.no_orders.push(r);
 
@@ -184,11 +217,13 @@ export async function listFollowUps(ctx: Ctx) {
     db.select<DBCoupon>("coupons", { status: eq("active") }).catch(() => [] as DBCoupon[]),
     activePlans(),
   ]);
+  const offers = await publicOffers(plans).catch(() => [] as DBOffer[]);
   return {
     segments: (Object.keys(SEGMENTS) as SegmentId[]).map((id) => ({ id, ...SEGMENTS[id], recipients: segments[id] })),
     presets: PRESETS,
     coupons: coupons.filter((c) => !c.expiresAt || time(c.expiresAt) > Date.now()).map((c) => ({ code: c.code, discountPercent: Number(c.discountPercent) })),
     plans,
+    offers: offers.map((o) => ({ id: o.id, label: offerLabel(o), takesCoupon: offerTakesCoupon(o), preset: offerPreset(o, plans) })),
     siteUrl: origin(ctx),
     emailConfigured: env.emailConfigured,
   };
@@ -206,8 +241,9 @@ function fill(text: string, r: Recipient, coupon: string, html: boolean, account
 }
 
 /** Renders the email for one recipient (also used by the admin preview). */
-export function renderFollowUp(r: Recipient, input: { title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; couponPercent?: number | undefined; account?: string; plans?: PriceRow[] }) {
-  const couponLine = input.coupon
+export function renderFollowUp(r: Recipient, input: { title: string; message: string; ctaLabel: string; ctaUrl: string; coupon: string; couponPercent?: number | undefined; account?: string; plans?: PriceRow[]; offer?: OfferParts | undefined }) {
+  // Offer emails name the code next to the price instead.
+  const couponLine = input.coupon && !input.offer
     ? `\n\nUse code <b style="color:#0057ff;letter-spacing:.04em">${esc(input.coupon)}</b>${input.couponPercent ? ` for ${input.couponPercent}% off` : ""} at checkout.`
     : "";
   const account = input.account ?? "";
@@ -219,7 +255,8 @@ export function renderFollowUp(r: Recipient, input: { title: string; message: st
   ];
   return emailHtml(fill(input.title, r, input.coupon, true, account), fill(input.message, r, input.coupon, true, account) + couponLine, {
     ...(details.length ? { details } : {}),
-    ...(input.ctaLabel && input.ctaUrl ? { cta: { label: esc(input.ctaLabel), url: input.ctaUrl } } : {}),
+    ...(input.ctaLabel && input.ctaUrl ? { cta: { label: esc(input.ctaLabel), url: withCoupon(input.ctaUrl, input.offer?.coupon) } } : {}),
+    ...(input.offer ? { ctaNote: input.offer.note, after: input.offer.after } : {}),
   });
 }
 
@@ -242,12 +279,15 @@ export async function sendFollowUps(ctx: Ctx) {
   if (!env.emailConfigured) throw new HttpError(503, "Email delivery is not configured (SMTP_PASS is missing on the server).");
 
   let couponPercent: number | undefined;
+  let offerCoupon: OfferCoupon | undefined;
   if (coupon) {
     const c = await db.one<DBCoupon>("coupons", { code: eq(coupon) });
     if (!c || c.status !== "active" || (c.expiresAt && time(c.expiresAt) < Date.now())) throw new HttpError(400, `Coupon ${coupon} is not active.`);
     couponPercent = Number(c.discountPercent);
+    offerCoupon = { code: c.code, discountPercent: couponPercent, expiresAt: c.expiresAt ?? null };
   }
 
+  const offer = segment === "offers" ? await offerParts(str(b.offerId), offerCoupon) : undefined;
   const plans = await pickPlans(b.planIds);
   if (segment === "pricing" && !plans.length) throw new HttpError(400, "Pick at least one account for the price list.");
 
@@ -271,7 +311,7 @@ export async function sendFollowUps(ctx: Ctx) {
   const failed: string[] = [];
   for (let i = 0; i < recipients.length; i += 5) {
     await Promise.all(recipients.slice(i, i + 5).map(async (r) => {
-      const html = renderFollowUp(r, { title, message, ctaLabel, ctaUrl, coupon, couponPercent, account, plans });
+      const html = renderFollowUp(r, { title, message, ctaLabel, ctaUrl, coupon, couponPercent, account, plans, offer });
       const subj = fill(subject, r, coupon, false, account);
       const ok = await sendEmail(r.email, subj, html);
       if (!ok) failed.push(r.email);
@@ -292,12 +332,17 @@ export async function previewFollowUp(ctx: Ctx) {
   };
   let ctaUrl = str(b.ctaUrl);
   if (ctaUrl && !/^https?:\/\//.test(ctaUrl)) ctaUrl = `${origin(ctx)}${ctaUrl.startsWith("/") ? "" : "/"}${ctaUrl}`;
+  const offerId = str(b.offerId), code = str(b.coupon).toUpperCase();
+  const c = offerId && code ? await db.one<DBCoupon>("coupons", { code: eq(code) }) : null;
+  const offer = offerId
+    ? await offerParts(offerId, c ? { code: c.code, discountPercent: Number(c.discountPercent), expiresAt: c.expiresAt ?? null } : undefined)
+    : undefined;
   return {
     subject: fill(str(b.subject), sample, str(b.coupon).toUpperCase(), false, str(b.account)),
     html: renderFollowUp(sample, {
       title: str(b.title), message: str(b.message), ctaLabel: str(b.ctaLabel), ctaUrl, account: str(b.account),
       coupon: str(b.coupon).toUpperCase(), couponPercent: Number(b.couponPercent) || undefined,
-      plans: await pickPlans(b.planIds),
+      plans: await pickPlans(b.planIds), offer,
     }),
   };
 }

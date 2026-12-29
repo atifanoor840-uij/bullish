@@ -29,7 +29,7 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath =
       setData(await fnRef.current());
     } catch (e) {
       if (isUnauthorized(e)) {
-        window.location.href = `${authPath}?next=${encodeURIComponent(window.location.pathname)}`;
+        window.location.href = `${authPath}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
         return;
       }
       setError(e instanceof Error ? e.message : "Something went wrong");

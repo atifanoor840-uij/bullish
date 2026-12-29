@@ -83,7 +83,7 @@ function DashboardLayout() {
       if (marker && marker.userId === user.id) setImp(marker);
       else if (marker) clearImpersonation();
     } catch (e) {
-      if (isUnauthorized(e)) window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      if (isUnauthorized(e)) window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       else setError(e instanceof Error ? e.message : "Could not reach the server");
     }
   }, []);
