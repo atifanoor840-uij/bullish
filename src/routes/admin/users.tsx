@@ -15,7 +15,7 @@ type EmailLog = { id: string; subject: string; status: string; sentAt: string; e
 
 function AdminUsers() {
   const { user: currentAdmin } = usePortal();
-  const { data, error, loading, reload } = useApi(async () => (await propApi.admin.users()).users, [], "/admin");
+  const { data, error, loading, reload } = useApi(async () => (await propApi.admin.users()).users, [], "/admin", "users");
   const [filter, setFilter] = useState<F>("all");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<User | null>(null);

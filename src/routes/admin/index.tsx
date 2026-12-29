@@ -14,12 +14,12 @@ function Overview() {
     const [users, orders, accounts, payouts, kyc] = await Promise.all([
       propApi.admin.users(),
       propApi.orders.list(),
-      propApi.accounts.list(),
+      propApi.accounts.summary(),
       propApi.payouts.list(),
       propApi.kyc.get().catch(() => ({ kyc: [] })),
     ]);
     return { users: users.users, orders: orders.orders, accounts: accounts.accounts, payouts: payouts.payouts, kyc: (Array.isArray(kyc.kyc) ? kyc.kyc : []) as Kyc[] };
-  }, [], "/admin");
+  }, [], "/admin", "overview");
 
   if (loading && !data) return <Card><Loading label="Loading overview…" /></Card>;
   if (error || !data) return <ErrorNote message={error || "No data"} onRetry={reload} />;

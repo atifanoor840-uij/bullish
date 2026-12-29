@@ -49,6 +49,10 @@ const REFRESH_SECONDS = 300;
  */
 export function AccountDetail({ accountId, backHref = "/dashboard", admin = false }: { accountId: string; backHref?: string; admin?: boolean }) {
   const { data, error, loading, reload } = useApi(async () => {
+    if (admin) {
+      const { account, order } = await propApi.accounts.get(accountId);
+      return { account, orders: order ? [order] : [] };
+    }
     const [accounts, orders] = await Promise.all([propApi.accounts.list(), propApi.orders.list()]);
     return { account: accounts.accounts.find((a) => String(a.id) === String(accountId)) || null, orders: orders.orders };
   }, [accountId], admin ? "/admin" : "/login");

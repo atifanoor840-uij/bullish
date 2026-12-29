@@ -7,7 +7,7 @@
 import { db, eq } from "../db";
 import { env } from "../env";
 import { emailHtml } from "../email-template";
-import { audit, orderPlan, sendEmail, sizeLabel } from "../core";
+import { audit, orderPlan, primePlans, sendEmail, sizeLabel } from "../core";
 import { HttpError, body, origin, requireAdmin, str, type Ctx } from "../http";
 import { emailOffers, offerLabel, offerPreset, offerSections, offerTakesCoupon, type OfferCoupon } from "../offer-email";
 import type { DBCoupon, DBOffer, DBOrder, DBPricingPlan, DBUser } from "../types";
@@ -179,8 +179,9 @@ async function computeSegments(): Promise<Record<SegmentId, Recipient[]>> {
   const base = (u: DBUser): Recipient => ({ userId: u.id, name: u.name, email: u.email, createdAt: u.createdAt, lastFollowUpAt: last.get(u.id) ?? null });
 
   const out: Record<SegmentId, Recipient[]> = { unpaid_orders: [], unverified: [], no_orders: [], failed_challenge: [], all_traders: [], crypto_extra_5: [], pricing: [], offers: [] };
-  // Plan names are resolved in parallel (one lookup per plan, not per order) so the list stays fast.
+  // All plans come from one request, so the list stays fast.
   const planNames = new Map<string, string>();
+  await primePlans(orders);
   await Promise.all([...new Set(orders.map((o) => o.planId))].map(async (id) => planNames.set(id, (await orderPlan({ planId: id })).planName)));
   const ref = (o: DBOrder): OrderRef => ({ orderId: o.id, plan: planNames.get(o.planId) ?? o.planId, amount: Number(o.amountPaid), orderDate: o.createdAt, status: o.status });
   // One recipient per user (one email each), carrying all of their matching orders.

@@ -70,19 +70,44 @@ export function limitsFor(model: Model, phase: string) {
 
 /* ====================================================================== plans & orders */
 
-const planCache = new Map<string, DBPricingPlan | null>();
+const PLAN_MS = 60_000;
+const planCache = new Map<string, { plan: DBPricingPlan | null; until: number }>();
+const cachedPlan = (id: string) => {
+  const hit = planCache.get(id);
+  return hit && hit.until > Date.now() ? hit : undefined;
+};
 
 export async function getPlan(planId: string): Promise<DBPricingPlan | null> {
-  if (planCache.has(planId)) return planCache.get(planId)!;
+  const hit = cachedPlan(planId);
+  if (hit) return hit.plan;
   try {
     const plan = await db.one<DBPricingPlan>("pricing_plans", { id: eq(planId) });
-    planCache.set(planId, plan);
-    setTimeout(() => planCache.delete(planId), 60_000);
+    planCache.set(planId, { plan, until: Date.now() + PLAN_MS });
     return plan;
   } catch {
     return null;
   }
 }
+
+/**
+ * Loads the plans of a whole list in one request. Call it before running orderPlan over many orders:
+ * run in parallel, those would each miss the still-empty cache and query the database one by one.
+ */
+export async function primePlans(orders: Pick<DBOrder, "planId">[]) {
+  const ids = [...new Set(orders.map((o) => o.planId))].filter((id) => id && !cachedPlan(id));
+  await Promise.all(chunks(ids).map(async (part) => {
+    try {
+      const found = new Map((await db.select<DBPricingPlan>("pricing_plans", { id: inList(part) })).map((p) => [p.id, p]));
+      for (const id of part) planCache.set(id, { plan: found.get(id) ?? null, until: Date.now() + PLAN_MS });
+    } catch {
+      /* getPlan looks them up one by one instead */
+    }
+  }));
+}
+
+/** Splits ids so an `in.(…)` filter never makes the request URL too long. */
+export const chunks = <T>(list: T[], size = 150): T[][] =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
 /**
  * orders."planId" has a legacy FK to challenge_plans(id), but the catalog lives in
@@ -115,10 +140,12 @@ export async function orderPlan(order: Pick<DBOrder, "planId">) {
 export async function withPlanNames<T extends DBOrder>(orders: T[]) {
   const comboIds = [...new Set(orders.map((o) => comboOfferId(o)).filter(Boolean) as string[])];
   const comboMap = new Map<string, DBOffer>();
-  if (comboIds.length) {
-    const rows = await db.select<DBOffer>("offers", { id: inList(comboIds) }).catch(() => [] as DBOffer[]);
-    rows.forEach((r) => comboMap.set(r.id, r));
-  }
+  await Promise.all([
+    primePlans(orders),
+    comboIds.length
+      ? db.select<DBOffer>("offers", { id: inList(comboIds) }).then((rows) => rows.forEach((r) => comboMap.set(r.id, r)), () => {})
+      : null,
+  ]);
   return Promise.all(
     orders.map(async (o) => {
       const { planName } = await orderPlan(o);
@@ -175,10 +202,10 @@ export async function ensureActivationOrder(acc: DBAccount, order: DBOrder): Pro
 export async function userMap(ids: string[]) {
   const unique = [...new Set(ids.filter(Boolean))];
   const map = new Map<string, DBUser>();
-  for (let i = 0; i < unique.length; i += 150) {
-    const rows = await db.select<DBUser>("users", { id: inList(unique.slice(i, i + 150)) }, { select: "id,name,email" });
+  await Promise.all(chunks(unique).map(async (part) => {
+    const rows = await db.select<DBUser>("users", { id: inList(part) }, { select: "id,name,email" });
     rows.forEach((u) => map.set(u.id, u));
-  }
+  }));
   return map;
 }
 

@@ -1,4 +1,4 @@
-import { DbError, db, eq } from "../db";
+import { DbError, db, eq, inList } from "../db";
 import { env } from "../env";
 import { emailHtml } from "../email-template";
 import { audit, notify, releaseInventory, sendEmail, withUserNames } from "../core";
@@ -73,6 +73,20 @@ export async function emailLogs(ctx: Ctx) {
 export async function auditLogs(ctx: Ctx) {
   await requireAdmin(ctx, true);
   return { logs: await db.select("audit_logs", {}, { order: "createdAt.desc", limit: 1000 }) };
+}
+
+/** Sidebar badges: how much work is waiting on the team. Reads ids only. */
+export async function adminCounts(ctx: Ctx) {
+  const user = await requireAdmin(ctx, true);
+  const count = async (table: string, filter: Record<string, string>, id = "id") =>
+    (await db.select(table, filter, { select: id }).catch(() => [])).length;
+  const [orders, deliveries, payouts, kyc] = await Promise.all([
+    isAdmin(user) ? count("orders", { status: eq("Pending"), gatewayRef: "like.manual:*" }) : 0,
+    count("trading_accounts", { deliveryStatus: eq("pending") }),
+    count("payouts", { status: eq("pending") }),
+    count("kyc", { status: inList(["pending", "needs_review"]) }, "userId"),
+  ]);
+  return { counts: { orders, deliveries, payouts, kyc } };
 }
 
 /* ---------------- users ---------------- */

@@ -14,10 +14,12 @@ import type { DBAccount, DBAffiliate, DBCoupon, DBOffer, DBOrder, DBPricingPlan,
 
 export async function listOrders(ctx: Ctx) {
   const user = await requireUser(ctx);
-  const orders = isAdmin(user)
-    ? await withUserNames(await db.select<DBOrder>("orders", {}, { order: "createdAt.desc" }))
-    : await db.select<DBOrder>("orders", { userId: eq(user.id) }, { order: "createdAt.desc" });
-  return { orders: await withPlanNames(orders) };
+  if (!isAdmin(user)) {
+    return { orders: await withPlanNames(await db.select<DBOrder>("orders", { userId: eq(user.id) }, { order: "createdAt.desc" })) };
+  }
+  const rows = await db.select<DBOrder>("orders", {}, { order: "createdAt.desc" });
+  const [orders, planned] = await Promise.all([withUserNames(rows), withPlanNames(rows)]);
+  return { orders: orders.map((o, i) => ({ ...o, planName: planned[i]!.planName })) };
 }
 
 /** Approved, unspent referral commissions of this user = spendable checkout balance. */

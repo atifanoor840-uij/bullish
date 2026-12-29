@@ -1,9 +1,9 @@
 import { db, eq, inList } from "../db";
 import {
-  PENDING_SERVER, PHASE, accountsOfOrder, audit, createNextStage, credentialsMessage, credentialsTaken, ensureActivationOrder, notify, orderPlan,
-  orderStatusForPhase, releaseInventory, stagesFor, userMap,
+  PENDING_SERVER, PHASE, accountsOfOrder, audit, chunks, createNextStage, credentialsMessage, credentialsTaken, ensureActivationOrder, notify, orderPlan,
+  orderStatusForPhase, primePlans, releaseInventory, stagesFor, userMap, withPlanNames,
 } from "../core";
-import { HttpError, body, isAdmin, numv, query, requireAdmin, requireUser, str, type Ctx } from "../http";
+import { HttpError, body, isStaff, numv, query, requireAdmin, requireUser, str, type Ctx } from "../http";
 import { trackDeliveredPurchase } from "../meta";
 import { decorateAccount, refreshStats } from "../stats";
 import { ensureOrderActive } from "./orders";
@@ -12,9 +12,10 @@ import type { DBAccount, DBCertificate, DBInventory, DBOrder, DBUser } from "../
 async function ordersFor(accounts: DBAccount[]) {
   const ids = [...new Set(accounts.map((a) => a.orderId).filter(Boolean))];
   const map = new Map<string, DBOrder>();
-  for (let i = 0; i < ids.length; i += 150) {
-    (await db.select<DBOrder>("orders", { id: inList(ids.slice(i, i + 150)) })).forEach((o) => map.set(o.id, o));
-  }
+  await Promise.all(chunks(ids).map(async (part) => {
+    (await db.select<DBOrder>("orders", { id: inList(part) })).forEach((o) => map.set(o.id, o));
+  }));
+  await primePlans([...map.values()]);
   return map;
 }
 
@@ -70,23 +71,66 @@ async function autoPass(acc: DBAccount, decorated: Awaited<ReturnType<typeof dec
   return decorateAccount(passed, order);
 }
 
+/** Everything except statisticsPayload (the synced trade history), which makes up ~95% of an account's size. */
+const LIST_COLUMNS = [
+  "id", "userId", "orderId", "platform", "login", "passwordMaster", "passwordInvestor", "server", "profitTarget", "balance", "equity",
+  "todayPl", "totalPl", "status", "phase", "graphLink", "deliveryStatus", "deliveredAt", "createdAt", "externalStatisticsId",
+  "statisticsUpdatedAt", "weekendHoldingAddon",
+] as const;
+const LIVE = ["Active", "Funded"];
+
+/**
+ * CRM list. The trade history stays on the server: it is only read for running accounts, whose rules are
+ * still enforced here, and is never sent. The account page loads it for one account (see getAccount).
+ */
+async function adminAccounts() {
+  const order = "createdAt.desc";
+  const [live, closed] = await Promise.all([
+    db.select<DBAccount>("trading_accounts", { status: inList(LIVE) }, { order }),
+    db.select<DBAccount>("trading_accounts", { status: `not.${inList(LIVE)}` }, { order, select: LIST_COLUMNS.join(",") }),
+  ]);
+  const all = [...live, ...closed];
+  const [orders, users] = await Promise.all([ordersFor(all), userMap(all.map((a) => a.userId))]);
+  const rows = await Promise.all(all.map(async (a) => {
+    const o = orders.get(a.orderId);
+    const d = LIVE.includes(a.status) ? await decorateAndEnforce(a, o) : await decorateAccount(a, o);
+    return {
+      ...Object.fromEntries(LIST_COLUMNS.map((k) => [k, d[k]])), size: d.size, planName: d.planName, createdAt: a.createdAt,
+      userName: users.get(a.userId)?.name ?? "", userEmail: users.get(a.userId)?.email ?? "",
+    };
+  }));
+  return rows.sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime());
+}
+
+/** CRM account page: one account in full, with its order. */
+async function getAccount(id: string) {
+  const acc = await db.one<DBAccount>("trading_accounts", { id: eq(id) });
+  if (!acc) return { account: null, order: null };
+  const [order, users] = await Promise.all([
+    acc.orderId ? db.one<DBOrder>("orders", { id: eq(acc.orderId) }) : null,
+    userMap([acc.userId]),
+  ]);
+  const u = users.get(acc.userId);
+  const account = { ...(await decorateAndEnforce(acc, order)), userName: u?.name ?? "", userEmail: u?.email ?? "" };
+  return { account, order: order ? (await withPlanNames([order]))[0]! : null };
+}
+
+/** Staff: all accounts (`?view=summary` for counting only), or `?id=` for one in full. Traders: their own. */
 export async function listAccounts(ctx: Ctx) {
   const user = await requireUser(ctx);
-  const admin = isAdmin(user) || user.role === "support";
-  let accounts = admin
-    ? await db.select<DBAccount>("trading_accounts", {}, { order: "createdAt.desc" })
-    : await db.select<DBAccount>("trading_accounts", { userId: eq(user.id) }, { order: "createdAt.desc" });
+  if (isStaff(user)) {
+    const id = query(ctx, "id");
+    if (id) return getAccount(id);
+    if (query(ctx, "view") === "summary") {
+      return { accounts: await db.select<DBAccount>("trading_accounts", {}, { select: "id,status,deliveryStatus" }) };
+    }
+    return { accounts: await adminAccounts() };
+  }
   // Traders get fresh numbers on load; admins refresh one account at a time (refresh-stats).
-  if (!admin) accounts = await Promise.all(accounts.map(async (a) => (await refreshStats(a)).account));
+  const own = await db.select<DBAccount>("trading_accounts", { userId: eq(user.id) }, { order: "createdAt.desc" });
+  const accounts = await Promise.all(own.map(async (a) => (await refreshStats(a)).account));
   const orders = await ordersFor(accounts);
-  const users = admin ? await userMap(accounts.map((a) => a.userId)) : new Map<string, DBUser>();
-  const decorated = await Promise.all(
-    accounts.map(async (a) => ({
-      ...(await decorateAndEnforce(a, orders.get(a.orderId))),
-      ...(admin ? { userName: users.get(a.userId)?.name ?? "", userEmail: users.get(a.userId)?.email ?? "" } : {}),
-    })),
-  );
-  return { accounts: decorated };
+  return { accounts: await Promise.all(accounts.map((a) => decorateAndEnforce(a, orders.get(a.orderId)))) };
 }
 
 /** Admin delivery desk: create / deliver / edit an account and change its status. */

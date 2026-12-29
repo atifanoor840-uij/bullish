@@ -7,8 +7,8 @@ import {
 import { Logo } from "@/components/site/primitives";
 import { Shell, type NavGroup } from "@/components/portal/Shell";
 import { PortalCtx } from "@/components/portal/context";
-import { Button, Card, Field, Note, PageLoader, inputCls } from "@/components/portal/ui";
-import { propApi, isUnauthorized, type Kyc, type User } from "@/lib/propApi";
+import { Button, Card, Field, Note, PageLoader, clearApiCache, inputCls } from "@/components/portal/ui";
+import { propApi, isUnauthorized, type User } from "@/lib/propApi";
 import { clearImpersonation } from "@/lib/impersonation";
 
 export const Route = createFileRoute("/admin")({
@@ -87,19 +87,7 @@ function AdminLayout() {
 
   /** Sidebar badges: work waiting on the team. */
   const refreshUnread = useCallback(() => {
-    Promise.all([
-      propApi.orders.list().catch(() => ({ orders: [] })),
-      propApi.accounts.list().catch(() => ({ accounts: [] })),
-      propApi.payouts.list().catch(() => ({ payouts: [] })),
-      propApi.kyc.get().catch(() => ({ kyc: [] })),
-    ]).then(([o, a, p, k]) =>
-      setCounts({
-        orders: o.orders.filter((x) => x.status === "Pending" && x.gatewayRef?.startsWith("manual:")).length,
-        deliveries: a.accounts.filter((x) => x.deliveryStatus === "pending").length,
-        payouts: p.payouts.filter((x) => x.status === "pending").length,
-        kyc: (Array.isArray(k.kyc) ? (k.kyc as Kyc[]) : []).filter((x) => x.status === "pending" || x.status === "needs_review").length,
-      }),
-    );
+    propApi.admin.counts().then((r) => setCounts(r.counts), () => {});
   }, []);
 
   useEffect(() => void refreshUser(), [refreshUser]);
@@ -109,6 +97,7 @@ function AdminLayout() {
 
   const signOut = async () => {
     await propApi.auth.signout().catch(() => {});
+    clearApiCache();
     setUser(null);
     setState("login");
   };

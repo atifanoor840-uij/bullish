@@ -13,11 +13,17 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 /* ---------------- data ---------------- */
 
+/** Last result per `cacheKey`, in this tab's memory only. */
+const apiCache = new Map<string, unknown>();
+/** Call on sign-out, so the next person on this tab never sees the previous one's data. */
+export const clearApiCache = () => apiCache.clear();
+
 /**
  * Loads data with loading / error / reload. A 401 sends the visitor to `authPath`.
+ * With a `cacheKey`, coming back to the page shows its last data at once while fresh data loads.
  */
-export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath = "/login") {
-  const [data, setData] = useState<T | null>(null);
+export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath = "/login", cacheKey = "") {
+  const [data, setData] = useState<T | null>(() => (cacheKey ? ((apiCache.get(cacheKey) as T | undefined) ?? null) : null));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const fnRef = useRef(fn);
@@ -26,7 +32,9 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath =
     setLoading(true);
     setError("");
     try {
-      setData(await fnRef.current());
+      const fresh = await fnRef.current();
+      if (cacheKey) apiCache.set(cacheKey, fresh);
+      setData(fresh);
     } catch (e) {
       if (isUnauthorized(e)) {
         window.location.href = `${authPath}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
@@ -36,7 +44,7 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath =
     } finally {
       setLoading(false);
     }
-  }, [authPath]);
+  }, [authPath, cacheKey]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void reload(), deps);
   return { data, error, loading, reload, setData };

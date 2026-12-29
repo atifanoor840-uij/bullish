@@ -177,7 +177,12 @@ export const propApi = {
   },
 
   accounts: {
+    /** Staff get every account without its trade history; use `get` for one in full. */
     list: () => get<{ success: true; accounts: TradingAccount[] }>("/api/accounts"),
+    /** Staff: just enough to count accounts by status. */
+    summary: () => get<{ success: true; accounts: Pick<TradingAccount, "id" | "status" | "deliveryStatus">[] }>("/api/accounts?view=summary"),
+    /** Staff: one account in full, with its order. */
+    get: (id: string) => get<{ success: true; account: TradingAccount | null; order: Order | null }>(`/api/accounts${q({ id })}`),
     /** Flex: returns an activation order for THIS account and opens its payment; other models: creates the next stage. */
     requestNextStage: async (accountId: string) => {
       const res = await post<{ success: true; message: string; accountId: string; requiresPayment?: boolean; activationOrderId?: string; amount?: number }>(
@@ -237,6 +242,7 @@ export const propApi = {
   },
 
   admin: {
+    counts: () => get<{ success: true; counts: { orders: number; deliveries: number; payouts: number; kyc: number } }>("/api/admin/counts"),
     users: () => get<{ success: true; users: User[] }>("/api/users"),
     updateUser: (b: { userId: string; name?: string; email?: string; phone?: string; country?: string; role?: Role; status?: User["status"]; referredBy?: string; newPassword?: string }) => put<{ success: true; user: User }>("/api/users", b),
     deleteUser: (id: string) => del<{ success: true; deleted: true; removedAccounts: number }>(`/api/users${q({ id })}`),

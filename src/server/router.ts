@@ -89,6 +89,7 @@ const routes: Record<string, Handler> = {
   "GET /certificates": admin.certificates,
   "GET /email-logs": admin.emailLogs,
   "GET /audit-logs": admin.auditLogs,
+  "GET /admin/counts": admin.adminCounts,
   "GET /users": admin.listUsers,
   "PUT /users": admin.updateUser,
   "DELETE /users": admin.deleteUser,

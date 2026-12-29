@@ -41,7 +41,7 @@ function AdminOrders() {
   const { data, error, loading, reload } = useApi(async () => {
     const [o, a, inv] = await Promise.all([propApi.orders.list(), propApi.accounts.list(), propApi.admin.inventory().catch(() => ({ plans: [] as InventoryItem[] }))]);
     return { orders: o.orders, accounts: a.accounts, inventory: inv.plans };
-  }, [], "/admin");
+  }, [], "/admin", "orders");
 
   const [filter, setFilter] = useState<F>("all");
   const [q, setQ] = useState("");
