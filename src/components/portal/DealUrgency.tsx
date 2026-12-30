@@ -6,7 +6,7 @@ import type { Reel } from "@/lib/offers";
 import { timeParts, type Deal } from "@/lib/deal";
 
 /** Milliseconds left, ticking every second. Calls `onEnd` once when the deadline passes. */
-function useTimeLeft(endsAt: number | undefined, onEnd?: () => void) {
+export function useTimeLeft(endsAt: number | undefined, onEnd?: () => void) {
   const [now, setNow] = useState(() => Date.now());
   const end = useRef(onEnd);
   end.current = onEnd;

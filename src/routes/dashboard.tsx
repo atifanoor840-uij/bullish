@@ -6,6 +6,7 @@ import {
 import { Shell, type NavGroup, type NavItem } from "@/components/portal/Shell";
 import { PortalCtx } from "@/components/portal/context";
 import { Button, PageLoader } from "@/components/portal/ui";
+import { NewYearBanner } from "@/components/landing/new-year-sale";
 import { OffersTicker, TICKER_HEIGHT, useTickerData } from "@/components/portal/OffersTicker";
 import { propApi, isUnauthorized, type User } from "@/lib/propApi";
 import { clearImpersonation, exitImpersonation, getImpersonation, type Impersonation } from "@/lib/impersonation";
@@ -145,6 +146,7 @@ function DashboardLayout() {
             <Button size="sm" variant="primary" onClick={() => void exitImpersonation()}><ArrowLeft className="h-3.5 w-3.5" />Back to CRM</Button>
           </div>
         )}
+        {isHome && <NewYearBanner place="dashboard" offers={ticker.offers} coupons={ticker.coupons} />}
         <Outlet />
       </Shell>
       </div>

@@ -5,6 +5,7 @@ import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
 import { LogoMark, SantaHat } from "@/components/site/primitives";
 import { useCatalog } from "@/components/start/catalog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { newYear } from "@/lib/new-year";
 import { offerReels, type Reel } from "@/lib/offers";
 import { fmtDate, sizeLabel } from "@/lib/portal";
 
@@ -73,7 +74,8 @@ export function OfferPopup({ place }: { place: "landing" | "buy" }) {
 
   if (!offer) return null;
 
-  const festive = new Date().getMonth() === 11;
+  const year = newYear();
+  const festive = !!year || new Date().getMonth() === 11;
   const bogos = reels.flatMap((r) => r.bogo ?? []);
   const starts = bogos
     .flatMap((o) => o.startsAt ?? [])
@@ -122,7 +124,8 @@ export function OfferPopup({ place }: { place: "landing" | "buy" }) {
             <div className="op-machine">
               <span className="op-lever" aria-hidden />
               <DialogTitle className="op-title">
-                <span>{festive ? "Year-End" : "Special"}</span> Offer
+                <span>{year ? `New Year ${year}` : festive ? "Year-End" : "Special"}</span>{" "}
+                {year ? "Sale" : "Offer"}
               </DialogTitle>
 
               <div className="op-frame">

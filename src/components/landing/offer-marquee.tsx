@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Gift, Tag } from "lucide-react";
 import { PLAN_TYPE, type Model } from "@/components/plan-picker";
 import { useTickerData } from "@/components/portal/OffersTicker";
+import { newYearSale } from "@/lib/new-year";
 import { comboPriceOf } from "@/lib/offers";
 import { fmtDate, price, sizeLabel } from "@/lib/portal";
 import type { Coupon, Offer } from "@/lib/propApi";
@@ -35,6 +36,7 @@ export function OfferMarquee() {
     }).catch(() => {});
   };
 
+  const sale = newYearSale(offers, coupons);
   const items = (hidden: boolean) => {
     const tabIndex = hidden ? -1 : undefined;
     // Until the offers arrive (or when there are none) the strip shows our standing promises, so the page never jumps.
@@ -43,6 +45,7 @@ export function OfferMarquee() {
     }
     return (
       <>
+        {sale && <span className="et-offer"><span className="ny-chip">New Year Sale {sale.year}</span></span>}
         {coupons.map((c) => (
           <span key={c.code} className="et-offer">
             <Tag aria-hidden />

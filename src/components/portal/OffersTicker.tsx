@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Gift, Tag } from "lucide-react";
 import { propApi, type Coupon, type Offer } from "@/lib/propApi";
+import { newYearSale } from "@/lib/new-year";
 import { isLive, isPublic } from "@/lib/offers";
 
 /** Event the buy page listens to so a clicked coupon applies without a reload. */
@@ -35,6 +36,7 @@ export function OffersTicker({ offers, coupons }: { offers: Offer[]; coupons: Co
   const [copied, setCopied] = useState("");
   const count = offers.length + coupons.length;
   if (!count) return null;
+  const sale = newYearSale(offers, coupons);
 
   const apply = (code: string) => {
     void navigator.clipboard?.writeText(code).catch(() => {});
@@ -46,6 +48,7 @@ export function OffersTicker({ offers, coupons }: { offers: Offer[]; coupons: Co
 
   const items = (
     <>
+      {sale && <span className="flex shrink-0 items-center px-6"><span className="ny-chip">New Year Sale {sale.year}</span></span>}
       {offers.map((o) => (
         <span key={`o-${o.id}`} className="flex shrink-0 items-center gap-2 px-6 text-[13px] font-semibold">
           <Gift className="h-4 w-4 text-amber-300" />

@@ -1,0 +1,55 @@
+/* New Year Sale banner (landing page and trader dashboard). Navy and gold like the offer popup, in light and dark mode. */
+.ny-sale {
+  container-type: inline-size; position: relative; overflow: hidden; color: #fff; border: 1px solid #e2b04a;
+  background: radial-gradient(60% 130% at 18% 0, #28438f, transparent), linear-gradient(100deg, #0f1c46, #080f28);
+}
+.ny-sale[data-place="landing"] { margin: 0 calc(var(--u) * 16); border-radius: calc(var(--u) * 36); }
+.ny-sale[data-place="dashboard"] { margin-bottom: 24px; border-radius: 16px; }
+.ny-in { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; padding: 28px 32px; }
+.ny-sale[data-place="landing"] .ny-in { padding: 44px 48px; }
+.ny-main { min-width: 0; }
+.ny-title { font-size: clamp(27px, 4.4cqw, 58px); font-weight: 860; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+.ny-title span { background: linear-gradient(#fff6d8, #f5c34f 60%, #d79a2c); background-clip: text; color: transparent; }
+.ny-deal { margin-top: 12px; font-size: clamp(18px, 2.1cqw, 26px); line-height: 1.2; font-weight: 640; }
+.ny-note { margin-top: 6px; font-size: 14px; color: #c3d2f6; }
+.ny-side { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; gap: 12px; }
+.ny-code { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 640; }
+.ny-code button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 99px; cursor: pointer;
+  border: 1.5px dashed #f5c34f; background: #0a1330; color: #ffe2a0; font-weight: 800;
+}
+.ny-code button:hover { background: #28438f; }
+.ny-sale svg:not(.ny-fw) { width: 16px; height: 16px; flex-shrink: 0; }
+.ny-time { font-size: 14px; color: #c3d2f6; }
+.ny-time b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ny-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 26px; border-radius: 99px;
+  background: #f5c34f; color: #0a1633; font-weight: 700; white-space: nowrap; transition: background-color 0.2s;
+}
+.ny-cta:hover { background: #ffdb85; }
+.blue-theme .ny-sale :is(a, button):focus-visible { outline-color: #fff; }
+
+.ny-fw { position: absolute; pointer-events: none; fill: #f5c34f; stroke: #f5c34f; stroke-width: 1.2; stroke-linecap: round; opacity: 0.4; animation: ny-burst 4.5s ease-out infinite; }
+.ny-fw circle { stroke: none; }
+.ny-fw-1 { top: -30px; left: 50%; width: 170px; }
+.ny-fw-2 { bottom: -34px; left: 42%; width: 120px; fill: #7fb0ff; stroke: #7fb0ff; animation-delay: -1.6s; }
+.ny-fw-3 { top: -40px; right: -36px; width: 150px; fill: #7fb0ff; stroke: #7fb0ff; animation-delay: -3s; }
+@keyframes ny-burst {
+  0% { transform: scale(0.15); opacity: 0; }
+  30% { opacity: 0.6; }
+  70%, 100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ny-fw { animation: none; } }
+
+@container (max-width: 760px) {
+  .ny-in, .ny-sale[data-place="landing"] .ny-in { flex-direction: column; align-items: stretch; gap: 18px; padding: 24px 20px; }
+  .ny-side { align-items: stretch; }
+  .ny-code { justify-content: space-between; }
+  .ny-fw-1 { left: 62%; }
+}
+@media (max-width: 820.98px) {
+  .ny-sale[data-place="landing"] { margin: 0 calc(var(--u) * 8); border-radius: calc(var(--u) * 24); }
+}
+
+/* "New Year Sale" label inside the moving offer strips */
+.ny-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 12px; border-radius: 99px; background: #f5c34f; color: #0a1633; font-size: 12.5px; font-weight: 760; white-space: nowrap; }
