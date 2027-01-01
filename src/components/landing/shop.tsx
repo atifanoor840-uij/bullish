@@ -1,10 +1,10 @@
 /** Ways to buy on the landing page: sticky menu, program tiles and popular accounts. Styles in shop.css. */
-import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { PLAN_TYPE, discountFor, plansOf, type Model } from "@/components/plan-picker";
 import { LogoMark, SectionHead } from "@/components/site/primitives";
 import { PICK_PLAN_EVENT, signupHref } from "@/components/site/pricing";
 import { useCatalog, type Catalog } from "@/components/start/catalog";
+import { useScrolledPast } from "@/hooks/use-scrolled-past";
 import { trackCustomPixel } from "@/lib/metaPixel";
 import { bogoBadge, bogoFor } from "@/lib/offers";
 import { price, sizeLabel } from "@/lib/portal";
@@ -43,13 +43,7 @@ const stickyLinks = [
 
 /** Slides in once the hero, which has its own menu, is scrolled away. */
 export function StickyNav() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const on = () => setShow(window.scrollY > window.innerHeight * 0.8);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
+  const show = useScrolledPast("80vh");
   if (!show) return null;
   return (
     <header className="sh-nav">

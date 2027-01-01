@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Check, Menu, X, Users, CircleDollarSign, Globe, MapPin } from "lucide-react";
+import { useScrolledPast } from "@/hooks/use-scrolled-past";
 import { assurances, navLinks, stats } from "@/lib/site-data";
 import { paymentMethods } from "./payment-icons";
 import { Counter, CtaButton, Logo, Pill, Reveal } from "./primitives";
@@ -32,14 +33,8 @@ export function Navbar() {
   // Pick a plan first: signing up without one drops people on an empty dashboard.
   const { pathname } = useLocation();
   const plansHref = pathname === "/" || pathname === "/pricing" ? "#challenges" : "/pricing";
-  const [scrolled, setScrolled] = useState(false);
+  const scrolled = useScrolledPast("10px");
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 10);
-    on();
-    window.addEventListener("scroll", on);
-    return () => window.removeEventListener("scroll", on);
-  }, []);
   return (
     <header className={`site-nav fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? "border-b border-white/5 bg-background/70 backdrop-blur-xl" : ""}`}>
       <OfferBar />

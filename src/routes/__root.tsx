@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useLocation,
   useRouter,
   HeadContent,
   Scripts,
@@ -12,8 +13,12 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { THEME_SCRIPT } from "@/components/site/theme-toggle";
+import { syncAnalytics } from "@/lib/analytics";
 import { META_PIXEL_IDS } from "@/lib/metaPixelIds";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+
+/** Inter and Sora, added by script so that they never hold back the first paint (most pages use Archivo instead). */
+const FONT_SCRIPT = `(function(l){l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap";document.head.appendChild(l)})(document.createElement("link"))`;
 
 function NotFoundComponent() {
   return (
@@ -119,7 +124,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
@@ -137,6 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: FONT_SCRIPT }} />
         {/* Structured Data (Schema.org JSON-LD) for SEO */}
         <script
           type="application/ld+json"
@@ -220,6 +225,8 @@ fbq('track', 'PageView');`,
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { pathname } = useLocation();
+  useEffect(() => syncAnalytics(pathname), [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

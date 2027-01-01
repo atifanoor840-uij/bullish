@@ -245,12 +245,26 @@ export function startLanding(root: HTMLElement): () => void {
     later(230, () => (prev.style.opacity = "0"));
   };
 
-  let last = performance.now();
+  /** Width of one copy of the text per row; measured once, because reading it every frame is slow. */
+  let copyWidths: number[] = [];
+  const measureRows = () => {
+    if (alive) copyWidths = rows.map((row) => row.getBoundingClientRect().width / 6);
+  };
+  measureRows();
+  on("resize", measureRows);
+  void fonts.then(measureRows);
+
+  // The loop only runs while one of its sections is on screen.
+  const onScreen = new Set<Element>();
+  let running = false;
+  let last = 0;
   const tick = (now: number) => {
-    if (!alive) return;
+    if (!alive || !(onScreen.has(marquee) || (onScreen.has(collage) && !collageDone))) {
+      running = false;
+      return;
+    }
     const dt = Math.min(now - last, 100);
     last = now;
-    const H = window.innerHeight;
     const u = unit();
 
     if (!collageDone && settled(collage.getBoundingClientRect(), 0.18, 0.3)) {
@@ -259,16 +273,16 @@ export function startLanding(root: HTMLElement): () => void {
       fade(".et-side, .et-word, .et-para", 0, 500, [0.45, 0, 0.35, 1]);
     }
 
-    const r = marquee.getBoundingClientRect();
-    if (drifting) drift += dt * 0.05 * u;
-    if (r.top < H && r.bottom > 0) {
+    if (onScreen.has(marquee)) {
+      const r = marquee.getBoundingClientRect();
+      if (drifting) drift += dt * 0.05 * u;
       if (!marqueeDone && settled(r, 0.15, 0.4)) {
         marqueeDone = true;
         playMarquee();
       }
       const d = -r.top * 0.45 + drift;
       rows.forEach((row, i) => {
-        const w = row.getBoundingClientRect().width / 6;
+        const w = copyWidths[i]!;
         const x = i === 0 ? mod(d, w) - w - 6 * u : -6 * u - mod(d, w);
         row.style.transform = `translate3d(${x}px,0,0)`;
       });
@@ -279,7 +293,19 @@ export function startLanding(root: HTMLElement): () => void {
     }
     requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  const sections = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) onScreen.add(e.target);
+      else onScreen.delete(e.target);
+    }
+    if (running || !onScreen.size) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(tick);
+  });
+  sections.observe(collage);
+  sections.observe(marquee);
+  undo.push(() => sections.disconnect());
 
   /* ---------- Existing sections fade in once ---------- */
 
@@ -295,64 +321,6 @@ export function startLanding(root: HTMLElement): () => void {
   );
   all(".et-rest > *").forEach((el) => io.observe(el));
   undo.push(() => io.disconnect());
-
-  /* ---------- Smooth wheel ---------- */
-
-  let gliding = false;
-  let target = 0;
-  let current = 0;
-  const stop = () => (gliding = false);
-  let glideLast = 0;
-  const glide = (now: number) => {
-    if (!alive || !gliding) return;
-    // Something else moved the page (scrollbar, script): let it win.
-    if (Math.abs(window.scrollY - current) > 2) {
-      stop();
-      return;
-    }
-    const dt = Math.min(now - glideLast, 100);
-    glideLast = now;
-    current += (target - current) * (1 - 0.9 ** (dt / 16.67));
-    if (Math.abs(target - current) < 0.5) {
-      current = target;
-      stop();
-    }
-    window.scrollTo({ top: current, behavior: "instant" });
-    if (gliding) requestAnimationFrame(glide);
-  };
-  on(
-    "wheel",
-    (e) => {
-      if (e.ctrlKey || e.shiftKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY))
-        return;
-      for (const node of e.composedPath()) {
-        if (node === document.body || node === html) break;
-        if (!(node instanceof HTMLElement)) continue;
-        // Anything that scrolls by itself (menus, chat window) keeps its own wheel.
-        if (
-          node.scrollHeight > node.clientHeight + 1 &&
-          /auto|scroll/.test(getComputedStyle(node).overflowY)
-        )
-          return;
-      }
-      e.preventDefault();
-      if (root.querySelector("dialog[open]")) return;
-      const scale = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1;
-      if (!gliding) target = current = window.scrollY;
-      const max = html.scrollHeight - window.innerHeight;
-      target = Math.min(max, Math.max(0, target + e.deltaY * scale));
-      if (!gliding) {
-        gliding = true;
-        glideLast = performance.now();
-        requestAnimationFrame(glide);
-      }
-    },
-    { passive: false },
-  );
-  on("pointerdown", stop, { passive: true });
-  on("keydown", stop);
-  on("click", stop, { capture: true });
-  on("hashchange", stop);
 
   return cleanup;
 }

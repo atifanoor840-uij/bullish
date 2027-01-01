@@ -79,8 +79,15 @@ const listeners = new Set<() => void>();
 let started = false;
 let stopFeeds: (() => void) | null = null;
 
+/** Streamed prices arrive several times a second; the page re-renders at most this often. */
+const EMIT_MS = 500;
+let emitTimer: ReturnType<typeof setTimeout> | undefined;
+
 function emit() {
-  listeners.forEach((l) => l());
+  emitTimer ??= setTimeout(() => {
+    emitTimer = undefined;
+    listeners.forEach((l) => l());
+  }, EMIT_MS);
 }
 
 function setQuote(symbol: string, patch: Partial<Quote>) {
@@ -167,7 +174,8 @@ function startSimulation() {
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  snapshot = seedQuotes();
+  // Keep the last prices when the feed starts again.
+  if (snapshot === serverSnapshot) snapshot = seedQuotes();
   const stops = [startBinance(), startSimulation()];
   void loadFxReference();
   stopFeeds = () => stops.forEach((s) => s());
@@ -186,7 +194,9 @@ function subscribe(l: () => void) {
   };
 }
 
-/** All live quotes; re-renders on every tick. */
-export function useQuotes(): Quotes {
-  return useSyncExternalStore(subscribe, () => snapshot, () => serverSnapshot);
+const noFeed = () => () => {};
+
+/** All live quotes; re-renders as prices move. `active: false` pauses it, e.g. while off screen. */
+export function useQuotes(active = true): Quotes {
+  return useSyncExternalStore(active ? subscribe : noFeed, () => snapshot, () => serverSnapshot);
 }

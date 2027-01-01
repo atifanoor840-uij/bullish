@@ -69,6 +69,10 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
+  // The HTML is the same for every visitor (prices load in the browser), so the CDN may keep it.
+  headers: () => ({
+    "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+  }),
   component: Index,
 });
 

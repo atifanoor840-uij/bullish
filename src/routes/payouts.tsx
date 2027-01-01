@@ -101,11 +101,12 @@ function PayoutsPage() {
               >
                 <div className="aspect-square overflow-hidden">
                   <img
-                    src={c.image}
+                    src={c.image.replace("/payouts/", "/payouts/thumbs/")}
                     alt={`Payout certificate — ${c.name}, ${c.country}, ${usd(c.amount)}`}
                     loading="lazy"
-                    width={2000}
-                    height={2000}
+                    decoding="async"
+                    width={800}
+                    height={800}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
                 </div>

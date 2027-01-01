@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { useScrolledPast } from "@/hooks/use-scrolled-past";
 import { trackCustomPixel } from "@/lib/metaPixel";
 
 /** Ids the bar watches: the pricing section, and the card inside it that holds the real buy button. */
@@ -19,36 +20,28 @@ export function StickyBuyBar({
   total: string;
   buttonCls: string;
 }) {
-  const [show, setShow] = useState(false);
+  const pastFold = useScrolledPast("80vh");
+  // Hidden until the observer below has found both elements.
+  const [summaryVisible, setSummaryVisible] = useState(true);
   const [inPricing, setInPricing] = useState(false);
+  const show = !summaryVisible && (inPricing || pastFold);
 
   useEffect(() => {
     const section = document.getElementById(PRICING_ID);
     const summary = document.getElementById(SUMMARY_ID);
     if (!section || !summary) return;
-    let summaryVisible = false;
-    let sectionVisible = false;
-    const update = () => {
-      setInPricing(sectionVisible);
-      setShow(!summaryVisible && (sectionVisible || window.scrollY > window.innerHeight * 0.8));
-    };
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.target === summary) summaryVisible = e.isIntersecting;
-          else sectionVisible = e.isIntersecting;
+          if (e.target === summary) setSummaryVisible(e.isIntersecting);
+          else setInPricing(e.isIntersecting);
         }
-        update();
       },
       { rootMargin: "-100px 0px -25% 0px" },
     );
     io.observe(section);
     io.observe(summary);
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", update);
-    };
+    return () => io.disconnect();
   }, []);
 
   if (!show) return null;

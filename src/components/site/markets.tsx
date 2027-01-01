@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   TrendingUp, TrendingDown, BarChart3, Droplet,
 } from "lucide-react";
@@ -128,11 +128,42 @@ export function Spark({ price, up }: { price: number; up: boolean }) {
   );
 }
 
+/** Re-renders only when its own quote changes. */
+const MarketRow = memo(function MarketRow({ a, q }: { a: Asset; q: Quote }) {
+  return (
+    <tr className="border-b border-white/[0.04] transition hover:bg-white/[0.02]">
+      <td className="px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <AssetIcon a={a} />
+          <div>
+            <p className="font-display font-semibold">{a.symbol}</p>
+            <p className="text-xs text-muted-foreground">{a.name}</p>
+          </div>
+        </div>
+      </td>
+      <td className="px-5 py-3.5 font-medium"><FlashPrice symbol={a.symbol} q={q} /></td>
+      <td className="px-5 py-3.5"><Change q={q} className="text-xs" /></td>
+      <td className="px-5 py-3.5"><Spark price={q.price} up={changePct(q) >= 0} /></td>
+      <td className="px-5 py-3.5 text-muted-foreground">{a.spread}</td>
+      <td className="px-5 py-3.5 text-right">
+        <a href="#challenges" className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-medium transition hover:border-primary/50 hover:text-primary">Trade</a>
+      </td>
+    </tr>
+  );
+});
+
 export function Markets() {
-  const quotes = useQuotes();
+  const section = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setNear(e!.isIntersecting), { rootMargin: "300px 0px" });
+    io.observe(section.current!);
+    return () => io.disconnect();
+  }, []);
+  const quotes = useQuotes(near);
   const rows = assets;
   return (
-    <section id="markets" className="relative py-24 md:py-32">
+    <section ref={section} id="markets" className="relative py-24 md:py-32">
       <div className="mx-auto max-w-7xl px-5">
         <SectionHead
           label="Simulated Markets"
@@ -150,26 +181,7 @@ export function Markets() {
               <tbody>
                 {rows.map((a) => {
                   const q = getQuote(quotes, a.symbol);
-                  return (
-                    <tr key={a.symbol} className="border-b border-white/[0.04] transition hover:bg-white/[0.02]">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <AssetIcon a={a} />
-                          <div>
-                            <p className="font-display font-semibold">{a.symbol}</p>
-                            <p className="text-xs text-muted-foreground">{a.name}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5 font-medium"><FlashPrice symbol={a.symbol} q={q} /></td>
-                      <td className="px-5 py-3.5"><Change q={q} className="text-xs" /></td>
-                      <td className="px-5 py-3.5"><Spark price={q.price} up={changePct(q) >= 0} /></td>
-                      <td className="px-5 py-3.5 text-muted-foreground">{a.spread}</td>
-                      <td className="px-5 py-3.5 text-right">
-                        <a href="#challenges" className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-medium transition hover:border-primary/50 hover:text-primary">Trade</a>
-                      </td>
-                    </tr>
-                  );
+                  return <MarketRow key={a.symbol} a={a} q={q} />;
                 })}
               </tbody>
             </table>
