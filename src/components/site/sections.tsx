@@ -38,7 +38,7 @@ export function ComparePrograms() {
             </table>
           </div>
         </Reveal>
-        <Reveal className="mt-8 flex justify-center"><CtaButton href="#challenges">Choose your challenge</CtaButton></Reveal>
+        <Reveal className="mt-8 flex justify-center"><CtaButton href="#challenges">Start challenge</CtaButton></Reveal>
       </div>
     </section>
   );

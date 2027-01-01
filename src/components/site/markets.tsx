@@ -177,7 +177,7 @@ export function Markets() {
         </Reveal>
 
         <Reveal className="mt-12 flex justify-center">
-          <CtaButton href="#challenges">Start Your Evaluation</CtaButton>
+          <CtaButton href="#challenges">Start challenge</CtaButton>
         </Reveal>
       </div>
     </section>

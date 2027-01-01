@@ -76,6 +76,8 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .et-nav-left { top: calc(var(--u) * 31); left: calc(var(--uw) * 40); gap: calc(var(--u) * 30); }
 .et-nav-right { top: calc(var(--u) * 8); right: calc(var(--uw) * 41); gap: calc(var(--u) * 16); }
 .et-signin { height: calc(var(--u) * 64); padding: 0 calc(var(--u) * 22); margin-right: calc(var(--u) * -11); font-size: calc(var(--u) * 18.5); }
+/* Quiet, so the blue challenge button is the only main button in the hero. */
+.et-signin:not(:hover) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); }
 .et-lock-box { position: relative; z-index: 1; }
 .et-lock {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 64); height: calc(var(--u) * 64); cursor: pointer;
@@ -140,6 +142,9 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .et-para-top { left: calc(var(--u) * 1058); top: calc(var(--u) * 122); width: calc(var(--u) * 250); }
 .et-para-bottom { left: calc(var(--u) * 80); top: calc(var(--u) * 665); width: calc(var(--u) * 205); }
 
+/* The section above already leaves the gap. */
+.et-rest + .et-collage { height: calc(var(--u) * 940); padding-top: 0; }
+
 /* ---------- Get Funded marquee ---------- */
 .et-marquee { padding: calc(var(--u) * 16) 0; }
 /* The section above already leaves the gap. */
@@ -174,6 +179,13 @@ a.et-offer:hover b { text-decoration: underline; text-underline-offset: 3px; }
   font-size: calc(var(--u) * 12); font-weight: 470; letter-spacing: 0.01em; vertical-align: top;
 }
 .et-card-title { display: block; margin-top: calc(var(--u) * 14); font-size: calc(var(--u) * 41); line-height: 0.93; font-weight: 720; letter-spacing: -0.035em; }
+
+.et-card-cta {
+  position: absolute; z-index: 4; bottom: 20px; left: 20px; right: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 99px;
+  background: var(--brand-fill); color: #fff; font-size: 16px; font-weight: 640; transition: background-color 0.2s;
+}
+.et-card:hover .et-card-cta { background: var(--navy); }
+.et-card-cta svg { width: 17px; height: 17px; }
 
 /* ---------- Existing sections, restyled ---------- */
 .et-rest > * {
@@ -268,7 +280,7 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
   .et-lock svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
   .et-h1 { top: calc(var(--u) * 70); font-size: calc(var(--u) * 23); }
   .et-ctas { top: calc(var(--u) * 138); gap: calc(var(--u) * 8); }
-  .et-ctas .et-pill { height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 22); font-size: calc(var(--u) * 16.5); }
+  .et-ctas .et-pill { height: calc(var(--u) * 54); padding: 0 calc(var(--u) * 14); font-size: calc(var(--u) * 13.5); }
   .et-figure { top: calc(var(--u) * 182); width: calc(var(--u) * 480); margin-left: calc(var(--u) * -240); }
   .et-avatars { top: auto; bottom: calc(var(--u) * 150 + var(--bar)); left: calc(var(--u) * 14); }
   .et-avatars .et-photo { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
@@ -280,6 +292,7 @@ html.js:not(.et-show) .et-rest:not(.et-static) > :not(.et-in) > :not(.fixed) { o
   .et-play svg { height: calc(var(--u) * 10); }
 
   .et-collage { height: calc(var(--u) * 760); padding-top: calc(var(--u) * 8); }
+  .et-rest + .et-collage { height: calc(var(--u) * 752); }
   .et-collage .et-panel { height: calc(var(--u) * 744); }
   .et-frame { left: 0; width: 100%; margin-left: 0; }
   .et-side { border-radius: calc(var(--u) * 12); }

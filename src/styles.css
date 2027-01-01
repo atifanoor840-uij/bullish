@@ -7,6 +7,7 @@
 @import "./components/landing/every-trade.css";
 @import "./components/landing/offer-popup.css";
 @import "./components/landing/new-year-sale.css";
+@import "./components/landing/shop.css";
 @import "./styles/dark-theme.css";
 
 @custom-variant dark (&:is(.dark *));

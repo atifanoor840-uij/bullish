@@ -1,16 +1,14 @@
 /** "Every Trade" landing page: hero, TRADING collage and Get Funded marquee. Styles in every-trade.css, motion in motion.ts. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check } from "lucide-react";
-import { OfferCard, usePromo } from "@/components/site/hero";
+import { ArrowRight } from "lucide-react";
 import { LogoMark } from "@/components/site/primitives";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { trackCustomPixel } from "@/lib/metaPixel";
-import { assurances, navLinks, traderVideos } from "@/lib/site-data";
+import { navLinks, traderVideos } from "@/lib/site-data";
 import { Letters, StencilTitle } from "./letters";
 import { HERO_IMG, PHOTOS, type PhotoName } from "./media";
 import { startLanding } from "./motion";
 
-const RULES_URL = "https://help.bullish4ex.site/";
 const external = (href: string) =>
   href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
@@ -111,7 +109,7 @@ function LockMenu() {
             <NavLink key={l.label} {...l} />
           ))}
           <a href="#challenges" className="et-pill">
-            Start Evaluation
+            Start challenge
           </a>
         </div>
       )}
@@ -227,8 +225,8 @@ export function EveryTradeHero() {
           <a href="#challenges" className="et-pill">
             START CHALLENGE
           </a>
-          <a href={RULES_URL} {...external(RULES_URL)} className="et-pill et-pill-light">
-            VIEW RULES
+          <a href="#compare" className="et-pill et-pill-light">
+            COMPARE PROGRAMS
           </a>
         </div>
 
@@ -306,9 +304,9 @@ export function FundedMarquee() {
         <Row text="GET FUNDED FOR" />
         <Row text="YOUR NEXT CHALLENGE" />
         <a
-          href="/pricing"
+          href="#challenges"
           className="et-card"
-          aria-label="Level up. Become a funded trader today: see the challenges"
+          aria-label="Start challenge. Level up: become a funded trader today"
         >
           <span className="et-looks">
             {(["look1", "look2", "look3", "look4"] as const).map((n) => (
@@ -332,55 +330,10 @@ export function FundedMarquee() {
               </span>
             </span>
           </span>
+          <span className="et-card-cta" aria-hidden>
+            Start challenge <ArrowRight />
+          </span>
         </a>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- Current offer (was inside the old hero) ---------------- */
-
-export function OfferPanel() {
-  const promo = usePromo();
-  return (
-    <section aria-label="Current offer" className="relative py-16 md:py-24">
-      <div className="mx-auto max-w-5xl px-5 text-center">
-        <h2 className="text-4xl text-balance md:text-5xl">
-          <StencilTitle text="Prove your skills. Trade with clear rules." />
-        </h2>
-        <p className="mx-auto mt-5 max-w-2xl text-base text-balance text-muted-foreground md:text-lg">
-          Simulated trading challenges with up to{" "}
-          <span className="font-semibold text-foreground">$200K</span> virtual capital and no time
-          limit.
-        </p>
-        {/* Fixed minimum height: the offer loads after first paint and must not push the page down. */}
-        <div className="mt-10 min-h-[19rem] sm:min-h-[14rem]">
-          {promo ? (
-            <OfferCard promo={promo} />
-          ) : (
-            <a
-              href="#challenges"
-              className="inline-flex items-center gap-2 bg-gold px-7 py-3.5 font-semibold text-primary-foreground"
-            >
-              Choose your challenge
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          )}
-          <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-            {assurances.map((a) => (
-              <li key={a} className="flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-profit" aria-hidden />
-                {a}
-              </li>
-            ))}
-          </ul>
-          <a
-            href="/pricing"
-            className="mt-4 inline-block text-sm font-semibold text-primary hover:underline"
-          >
-            See plans
-          </a>
-        </div>
       </div>
     </section>
   );

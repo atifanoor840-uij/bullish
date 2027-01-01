@@ -55,7 +55,7 @@ export function Navbar() {
         <div className="hidden items-center gap-2 lg:flex">
           <a href="/login" className="rounded-full px-4 py-2 text-sm font-medium text-foreground/90 hover:text-primary">Login</a>
           <a href={plansHref} className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
-            Start Evaluation
+            Start challenge
           </a>
         </div>
         <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
@@ -70,7 +70,7 @@ export function Navbar() {
           ))}
           <div className="mt-4 flex gap-2">
             <a href="/login" className="flex-1 rounded-full border border-white/10 py-2.5 text-center text-sm font-medium">Login</a>
-            <a href={plansHref} onClick={() => setOpen(false)} className="flex-1 rounded-full bg-gold py-2.5 text-center text-sm font-semibold text-primary-foreground">Start Evaluation</a>
+            <a href={plansHref} onClick={() => setOpen(false)} className="flex-1 rounded-full bg-gold py-2.5 text-center text-sm font-semibold text-primary-foreground">Start challenge</a>
           </div>
         </div>
       )}
@@ -196,7 +196,7 @@ export function Stats() {
             <p>Performance simulated rewards may apply when program rules are met; simulated rewards are discretionary and not guaranteed.</p>
             <p>We also offer a referral program (terms apply) so you can share Bullish4ex with others who want structured simulated evaluations. Program fees are service fees only; they are not deposits or investments.</p>
             <div className="pt-2">
-              <CtaButton href="#challenges">Start Evaluation</CtaButton>
+              <CtaButton href="#challenges">Start challenge</CtaButton>
             </div>
           </Reveal>
         </div>

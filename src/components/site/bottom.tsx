@@ -5,8 +5,12 @@ import { YOUTUBE_URL, faqs, socials } from "@/lib/site-data";
 import { DashboardTablet } from "./dashboard-mockup";
 import { Reveal, SectionHead, CtaButton, GhostButton, Logo, fmt } from "./primitives";
 
+/** Questions shown before "Show all". */
+const FAQ_FIRST = 6;
+
 export function FaqSection() {
   const [open, setOpen] = useState<number | null>(0);
+  const [all, setAll] = useState(false);
   return (
     <section id="faq" className="relative py-24 md:py-32">
       <div className="mx-auto max-w-4xl px-5">
@@ -17,8 +21,10 @@ export function FaqSection() {
 
         <div className="space-y-3">
           {faqs.map(([q, a], i) => (
-            <Reveal key={q} delay={i * 0.05} className="glass overflow-hidden">
+            <Reveal key={q} delay={Math.min(i, 5) * 0.05} className={`glass overflow-hidden ${!all && i >= FAQ_FIRST ? "hidden" : ""}`}>
               <button
+                type="button"
+                aria-expanded={open === i}
                 onClick={() => setOpen(open === i ? null : i)}
                 className="flex w-full items-center justify-between p-6 text-left text-base font-semibold text-foreground transition hover:text-primary"
               >
@@ -41,6 +47,17 @@ export function FaqSection() {
             </Reveal>
           ))}
         </div>
+        {!all && (
+          <p className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="min-h-11 rounded-full border border-white/20 px-6 text-sm font-semibold transition hover:border-primary hover:text-primary"
+            >
+              Show all {faqs.length} questions
+            </button>
+          </p>
+        )}
       </div>
     </section>
   );
@@ -66,7 +83,7 @@ export function FinalCta() {
                 Ready to begin your <span className="text-gold">trading evaluation?</span>
               </h2>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <CtaButton href="#challenges">Start Your Evaluation</CtaButton>
+                <CtaButton href="#challenges">Start challenge</CtaButton>
                 <GhostButton href="#faq">Have Questions?</GhostButton>
               </div>
             </div>

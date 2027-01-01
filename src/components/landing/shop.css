@@ -1,0 +1,73 @@
+/* Sticky menu, program tiles and popular accounts on the landing page. Colours from blue-theme.css, --u and --bar from every-trade.css. */
+.sh-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 99px;
+  background: var(--brand-fill); color: #fff; font-size: 15px; line-height: 1.2; font-weight: 640; text-align: center; transition: background-color 0.2s, color 0.2s;
+}
+.sh-btn:hover { background: #1b4fd0; }
+.sh-btn svg { width: 16px; height: 16px; }
+
+/* ---------- Sticky menu ---------- */
+.sh-nav {
+  position: fixed; z-index: 44; top: calc(var(--bar) + 10px); left: calc(var(--u) * 16); right: calc(var(--u) * 16); display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  height: 62px; padding: 0 8px 0 20px; border-radius: 20px; background: var(--card); box-shadow: 0 14px 40px -18px rgb(4 10 28 / 0.55); font-size: 15px; font-weight: 520;
+  animation: sh-drop 0.25s ease-out;
+}
+@keyframes sh-drop { from { transform: translateY(-16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sh-nav { animation: none; } }
+.sh-nav a:not(.sh-btn) { white-space: nowrap; transition: color 0.2s; }
+.sh-nav a:not(.sh-btn):hover { color: var(--brand); }
+.sh-nav-logo { display: flex; align-items: center; gap: 8px; font-size: 17px; font-stretch: 112%; letter-spacing: 0.1em; }
+.sh-nav nav { display: flex; gap: 30px; }
+.sh-nav-side { display: flex; align-items: center; gap: 20px; }
+.sh-nav-cta { padding: 0 22px; }
+/* The price summary sticks below the menu. */
+@media (min-width: 1024px) { .et-landing #plan-summary { top: calc(var(--bar) + 88px); } }
+
+/* ---------- Program tiles ---------- */
+.sh-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 16); margin: calc(var(--u) * 16); scroll-margin-top: calc(var(--bar) + 88px); }
+.sh-tile { display: flex; flex-direction: column; padding: 28px 24px 24px; border-radius: calc(var(--u) * 36); background: #1d4fc0; color: #fff; }
+.sh-tile[data-model="1-Step"] { background: #2a3f74; }
+.sh-tile[data-model="Instant"] { background: #0f5f73; }
+.sh-tile[data-model="Flex"] { background: #dbe7ff; color: var(--navy); }
+.sh-tile h3 { font-size: clamp(24px, 2.3vw, 36px); line-height: 1; font-weight: 720; letter-spacing: -0.03em; text-wrap: balance; }
+.sh-line { margin-top: 10px; font-size: 15px; line-height: 1.4; }
+.sh-tile dl { margin: auto 0 0; padding-top: 32px; font-size: 14px; }
+.sh-tile dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 9px 0; border-top: 1px solid rgb(255 255 255 / 0.25); }
+.sh-tile[data-model="Flex"] dl > div { border-color: rgb(10 22 51 / 0.18); }
+.sh-tile dd { font-weight: 640; }
+/* Keeps its height while the live prices load. */
+.sh-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-height: 40px; margin: 10px 0 16px; font-size: 15px; }
+.sh-price b { font-size: 30px; line-height: 40px; font-weight: 760; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sh-price s { opacity: 0.8; }
+.sh-tile .sh-btn { background: #fff; color: #0a1633; }
+.sh-tile .sh-btn:hover { background: #0a1633; color: #fff; }
+.sh-tile[data-model="Flex"] .sh-btn { background: #0a1633; color: #fff; }
+.sh-tile[data-model="Flex"] .sh-btn:hover { background: #1d4fc0; }
+
+/* ---------- Popular accounts ---------- */
+.sh-cards { min-height: 260px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sh-card { position: relative; display: flex; flex-direction: column; padding: 24px; }
+.sh-card h3 { font-size: 40px; line-height: 1; font-weight: 720; }
+.sh-card .sh-line { color: var(--et-muted); }
+.sh-card .sh-price { margin-top: 28px; }
+.sh-tag { position: absolute; top: 20px; right: 18px; padding: 3px 9px; border-radius: 99px; background: #047857; color: #fff; font-size: 12px; font-weight: 680; }
+.sh-tag:empty { display: none; }
+
+@media (max-width: 1100px) { .sh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 820.98px) {
+  /* Phones keep their buy button in the bar at the bottom. */
+  .sh-nav { left: calc(var(--u) * 8); right: calc(var(--u) * 8); height: 52px; padding: 0 16px; border-radius: 16px; font-size: 14px; }
+  .sh-nav-logo span, .sh-nav-cta, .sh-nav nav a:first-child { display: none; }
+  .sh-nav nav { gap: 18px; }
+  .sh-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px; }
+  .sh-tile { padding: 20px 14px 14px; border-radius: 22px; }
+  .sh-line { font-size: 14px; }
+  .sh-tile dl { padding-top: 20px; font-size: 13px; }
+  .sh-price b { font-size: 26px; }
+  .sh-btn { padding: 0 10px; font-size: 14px; }
+  .sh-cards { gap: 10px; }
+  .sh-card .sh-btn svg { display: none; }
+  .sh-card { padding: 18px 14px 14px; }
+  .sh-card h3 { font-size: 32px; }
+  .sh-tag { top: 14px; right: 12px; }
+}

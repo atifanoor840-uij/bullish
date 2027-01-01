@@ -77,7 +77,7 @@ export function NewYearBanner({
           )}
           <a
             className="ny-cta"
-            href={`${place === "landing" ? "/pricing" : "/dashboard/new-challenge"}${query}`}
+            href={place === "landing" ? "#challenges" : `/dashboard/new-challenge${query}`}
           >
             Choose my account <ArrowRight aria-hidden />
           </a>

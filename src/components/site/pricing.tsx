@@ -71,6 +71,14 @@ export function setUrlParams(params: Record<string, string>) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+/** Window event that opens a program in the pricing section; `detail` is the Model. */
+export const PICK_PLAN_EVENT = "bullish:pick-plan";
+
+const buyPath = (query: Record<string, string>) =>
+  encodeURIComponent(`/dashboard/new-challenge?${new URLSearchParams(query).toString()}`);
+/** Sign-up link that continues to checkout with this plan (or combo) and coupon. */
+export const signupHref = (query: Record<string, string>) => `/signup?next=${buyPath(query)}`;
+
 type Catalog = { plans: PricingPlan[]; offers: Offer[]; coupon: Coupon | undefined };
 
 /** `as`: "h1" where this section is the whole page. */
@@ -108,6 +116,17 @@ export function Pricing({ as }: { as?: "h1" }) {
     }).catch(() => setFailed(true));
   }, []);
 
+  useEffect(() => {
+    const pick = (e: Event) => {
+      const m = (e as CustomEvent<Model>).detail;
+      setProgram(m === "Flex" ? "flex" : "standard");
+      if (m !== "Flex") setPicked(m);
+      setUrlParams({ type: TYPE_SLUG[PLAN_TYPE[m]] });
+    };
+    window.addEventListener(PICK_PLAN_EVENT, pick);
+    return () => window.removeEventListener(PICK_PLAN_EVENT, pick);
+  }, []);
+
   const plans = useMemo(() => catalog?.plans ?? [], [catalog]);
   const combos = useMemo(() => comboFor(catalog?.offers ?? []), [catalog]);
   const model = activeModel(plans, program, picked);
@@ -123,10 +142,9 @@ export function Pricing({ as }: { as?: "h1" }) {
   const cardAvailable = !!bullishIdForPrice(total);
   const bogo = plan && bogoFor(catalog?.offers ?? [], plan.model, plan.size)[0];
   const title = combo ? combo.name : plan ? `${plan.model === "Flex" ? "Pay After Pass" : PLAN_TYPE[plan.model]} · ${sizeLabel(plan.size)}` : "";
-  const query = new URLSearchParams(
-    combo ? { combo: combo.id } : { ...(plan ? { plan: plan.id } : {}), ...(coupon ? { coupon: coupon.code } : {}) },
-  ).toString();
-  const next = encodeURIComponent(`/dashboard/new-challenge?${query}`);
+  const query: Record<string, string> = combo
+    ? { combo: combo.id }
+    : { ...(plan ? { plan: plan.id } : {}), ...(coupon ? { coupon: coupon.code } : {}) };
 
   const changeProgram = (p: Program) => {
     setProgram(p);
@@ -196,11 +214,11 @@ export function Pricing({ as }: { as?: "h1" }) {
                     </p>
                   )}
                 </div>
-                <a href={`/signup?next=${next}`} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3.5 font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
+                <a href={signupHref(query)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3.5 font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
                   Start for {price(total)}<ArrowRight className="h-4 w-4" />
                 </a>
                 <p className="text-center text-sm text-muted-foreground">
-                  Already have an account? <a href={`/login?next=${next}`} className="font-semibold text-primary hover:underline">Sign in</a>
+                  Already have an account? <a href={`/login?next=${buyPath(query)}`} className="font-semibold text-primary hover:underline">Sign in</a>
                 </p>
                 <PaymentIcons card={cardAvailable} />
                 <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" />{cardAvailable ? "Secure checkout by card or crypto" : "Secure checkout by crypto"}</p>

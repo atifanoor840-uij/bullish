@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MotionConfig } from "framer-motion";
-import { EveryTradeHero, EveryTradePage, FundedMarquee, OfferPanel, TradingCollage } from "@/components/landing/every-trade";
+import { EveryTradeHero, EveryTradePage, FundedMarquee, TradingCollage } from "@/components/landing/every-trade";
 import { OfferMarquee } from "@/components/landing/offer-marquee";
 import { LandingNewYearSale } from "@/components/landing/new-year-sale";
+import { PopularAccounts, ProgramTiles, StickyNav } from "@/components/landing/shop";
 import { OfferPopup } from "@/components/landing/offer-popup";
 import { ARCHIVO_URL, HERO_IMG } from "@/components/landing/media";
 import { Stats } from "@/components/site/top";
@@ -76,24 +77,28 @@ function Index() {
     <MotionConfig reducedMotion="user">
       <EveryTradePage>
         <OfferMarquee />
+        <StickyNav />
         <OfferPopup place="landing" />
         <main>
           <EveryTradeHero />
           <LandingNewYearSale />
-          <TradingCollage />
+          <ProgramTiles />
           <div className="et-rest">
             <Pricing />
-          </div>
-          <FundedMarquee />
-          <div className="et-rest">
-            <OfferPanel />
             <PayoutRow />
             <TraderVideos />
             <HowItWorks />
             <ComparePrograms />
+          </div>
+          <TradingCollage />
+          <div className="et-rest">
             <Stats />
-            <Markets />
+            <PopularAccounts />
             <Comparison />
+          </div>
+          <FundedMarquee />
+          <div className="et-rest">
+            <Markets />
             <FaqSection />
             <SocialSection />
             <FinalCta />

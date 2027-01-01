@@ -186,20 +186,21 @@ export function startLanding(root: HTMLElement): () => void {
     const drop = phone() ? -150 : -236;
     const slide = figure.animate(
       [{ transform: `translateY(${drop * unit()}px)` }, { transform: "translateY(0)" }],
-      { delay: 1020, duration: 620, fill: "both", easing: "cubic-bezier(.3,0,.15,1)" },
+      { delay: 350, duration: 620, fill: "both", easing: "cubic-bezier(.3,0,.15,1)" },
     );
     slide.onfinish = () => slide.cancel();
     strips(figure, 650, phone() ? 50 : 83, phone() ? 90 : 98, [0.3, 0, 0.2, 1]);
 
     fade(".et-nav", 0, 550);
-    fade(".et-rays", 1100, 600);
-    fade(".et-video", 1130, 550);
-    fade(".et-avatars, .et-copy", 1240, 350);
-    fade(".et-ctas", 1370, 500);
-    wipe(one(".et-h1 .et-line:nth-child(1)"), 1540, 18);
-    wipe(one(".et-h1 .et-line:nth-child(2)"), 1570, 40, retype);
+    fade(".et-rays", 430, 600);
+    fade(".et-video", 460, 550);
+    fade(".et-avatars, .et-copy", 570, 350);
+    fade(".et-ctas", 500, 400);
+    wipe(one(".et-h1 .et-line:nth-child(1)"), 550, 18);
+    wipe(one(".et-h1 .et-line:nth-child(2)"), 580, 40, retype);
   };
-  const cap = new Promise((done) => later(4000, () => done(undefined)));
+  // The headline and buttons must not wait long for the photo on a slow connection.
+  const cap = new Promise((done) => later(1500, () => done(undefined)));
   void Promise.race([Promise.all([figureImg.decode().catch(() => undefined), fonts]), cap]).then(
     playHero,
   );
