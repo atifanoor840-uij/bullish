@@ -5,7 +5,8 @@ import {
 } from "../core";
 import { HttpError, body, isStaff, numv, query, requireAdmin, requireUser, str, type Ctx } from "../http";
 import { trackDeliveredPurchase } from "../meta";
-import { decorateAccount, refreshStats } from "../stats";
+import { calendarFor, describeHit, keepCalendar, newsViolations } from "../news";
+import { breachTrades, decorateAccount, refreshStats, ticketList, tradesOf, type RuleCheck } from "../stats";
 import { ensureOrderActive } from "./orders";
 import type { DBAccount, DBCertificate, DBInventory, DBOrder, DBPayout, DBUser } from "../types";
 
@@ -29,7 +30,12 @@ export async function decorateAndEnforce(acc: DBAccount, order?: DBOrder | null)
   const waived = ((acc.statisticsPayload as Record<string, unknown> | null)?.["_waivedBreaches"] as string[] | undefined) ?? [];
   const breached = decorated.ruleChecks.filter((c) => c.status === "failed" && !waived.includes(c.id));
   if (!breached.length) return order ? autoPass(acc, decorated, order) : decorated;
+  const failed = await failAccount(acc, order, breached, null);
+  return failed ? decorateAccount(failed, order) : decorated;
+}
 
+/** Fails a running account for the given rules. Returns null when another request changed its status first. */
+async function failAccount(acc: DBAccount, order: DBOrder | null | undefined, breached: RuleCheck[], admin: DBUser | null) {
   const now = new Date().toISOString();
   const reason = `Account failed — hard breach of ${breached.map((c) => `${c.label}: ${c.info}`).join("; ")}`;
   const payload = {
@@ -40,11 +46,11 @@ export async function decorateAndEnforce(acc: DBAccount, order?: DBOrder | null)
   };
   // Only the request that flips the status sends the email, even when several load the dashboard at once.
   const [failed] = await db.update<DBAccount>("trading_accounts", { id: eq(acc.id), status: eq(acc.status) }, { status: "Failed", statisticsPayload: payload });
-  if (!failed) return decorated;
+  if (!failed) return null;
   if (order) await db.update("orders", { id: eq(order.id) }, { status: "Failed", updatedAt: now });
   await notify(acc.userId, "Challenge failed", `Account #${acc.id}: ${reason}`, "error", "email");
-  await audit(null, "account_auto_fail", acc.id, "account", reason);
-  return decorateAccount(failed, order);
+  await audit(admin, admin ? "account_news_fail" : "account_auto_fail", acc.id, "account", reason);
+  return failed;
 }
 
 /**
@@ -88,6 +94,7 @@ async function adminAccounts() {
   const [live, closed] = await Promise.all([
     db.select<DBAccount>("trading_accounts", { status: inList(LIVE) }, { order }),
     db.select<DBAccount>("trading_accounts", { status: `not.${inList(LIVE)}` }, { order, select: LIST_COLUMNS.join(",") }),
+    keepCalendar(),
   ]);
   const all = [...live, ...closed];
   const [orders, users] = await Promise.all([ordersFor(all), userMap(all.map((a) => a.userId))]);
@@ -392,7 +399,12 @@ export async function recheckAccount(ctx: Ctx) {
   const prev = (fresh.statisticsPayload as Record<string, unknown>) ?? {};
   const { breachReason: oldReason, ruleBreach: oldBreach, ...cleanPayload } = prev;
   const decorated = await decorateAccount({ ...fresh, status: restored, statisticsPayload: cleanPayload }, order);
-  const failing = decorated.ruleChecks.filter((c) => c.status === "failed");
+  const failing: Pick<RuleCheck, "id" | "label" | "info">[] = decorated.ruleChecks.filter((c) => c.status === "failed");
+  // News breaches come from the news check, not from the rules above: a recheck must not clear them.
+  const newsBreach = oldBreach as { rules?: string[] } | undefined;
+  if (newsBreach?.rules?.includes(NEWS_RULE) && !((cleanPayload["_waivedBreaches"] as string[] | undefined) ?? []).includes(NEWS_RULE)) {
+    failing.push({ id: NEWS_RULE, label: NEWS_LABEL, info: "Found by the news check. To forgive it, set the account back to active with Edit." });
+  }
 
   if (failing.length) {
     await audit(admin, "account_recheck", acc.id, "account", `Recheck kept account ${acc.id} failed: ${failing.map((c) => c.label).join(", ")}`);
@@ -411,4 +423,65 @@ export async function recheckAccount(ctx: Ctx) {
   await notify(acc.userId, "Account reactivated", `Account #${acc.id} was rechecked by the risk team and no rule breach was found. It is active again.`, "success", "email");
   await audit(admin, "account_recheck", acc.id, "account", `Recheck found no breach — account ${acc.id} reactivated (${restored})`);
   return { reactivated: true, message: `No rule breach found — account reactivated as ${restored}.`, failedRules: [] };
+}
+
+const NEWS_RULE = "news-trading";
+const NEWS_LABEL = "News Trading Window (±5 Min)";
+
+/**
+ * Admin "Check news trading": compares every trade with the high-impact calendar and fails the account
+ * if one was opened or closed inside a news window. Trades from weeks without a stored calendar are
+ * reported as not checked, never as clean.
+ */
+export async function checkNews(ctx: Ctx) {
+  const admin = await requireAdmin(ctx);
+  const b = await body(ctx);
+  const acc = await db.one<DBAccount>("trading_accounts", { id: eq(str(b.accountId)) });
+  if (!acc) throw new HttpError(404, "Account not found.");
+  if (acc.deliveryStatus !== "delivered" || (acc.status !== "Active" && acc.status !== "Funded")) {
+    throw new HttpError(400, `Only running accounts can be checked (this one is ${acc.deliveryStatus === "delivered" ? acc.status : "not delivered"}).`);
+  }
+  const order = acc.orderId ? await db.one<DBOrder>("orders", { id: eq(acc.orderId) }) : null;
+  const model = order ? (await orderPlan(order)).model : "";
+  if (acc.status !== "Funded" && acc.phase !== PHASE.FUNDED && model !== "Instant") throw new HttpError(400, "News trading is allowed in the challenge phase.");
+  if (order?.legacyRules) throw new HttpError(400, "This order uses the legacy rules, which have no news window.");
+
+  let fresh = acc;
+  if (acc.externalStatisticsId || acc.statisticsApiId) {
+    const { account, error } = await refreshStats(acc, true);
+    if (error) throw new HttpError(502, `Could not pull fresh statistics, nothing changed: ${error}`);
+    fresh = account;
+  }
+  const trades = tradesOf(fresh.statisticsPayload);
+  if (!trades.length) throw new HttpError(400, "This account has no trades to check yet.");
+
+  const { hits, unchecked, limited } = newsViolations(trades, await calendarFor(trades));
+  const missing =
+    (limited.length ? ` ${limited.length} older trade(s) were compared with official US releases only (CPI, NFP, FOMC, GDP, PCE, retail sales), not ISM or speeches.` : "") +
+    (unchecked.length ? ` ${unchecked.length} of ${trades.length} trade(s) could not be checked: no news calendar for their week or currency.` : "");
+  const payload = (fresh.statisticsPayload as Record<string, unknown>) ?? {};
+
+  if (hits.length) {
+    const details = new Map(hits.map((h) => [h.trade, describeHit(h)]));
+    const list = hits.map((h) => h.trade);
+    const info = `${hits.length} trade(s) opened or closed within 5 minutes of high-impact news (platform time): ${ticketList(list, (t) => details.get(t)!)}`;
+    if (((payload["_waivedBreaches"] as string[] | undefined) ?? []).includes(NEWS_RULE)) {
+      return { result: "waived", message: `Not failed: the news rule was waived when this account was reinstated. ${info}.${missing}` };
+    }
+    const failed = await failAccount(fresh, order, [{ id: NEWS_RULE, label: NEWS_LABEL, status: "failed", info, trades: breachTrades(list) }], admin);
+    if (!failed) throw new HttpError(409, "The account changed while checking. Reload and try again.");
+    return { result: "failed", message: `News violation found, account failed: ${info}.${missing}` };
+  }
+
+  const checked = trades.length - unchecked.length;
+  if (checked) {
+    await db.update<DBAccount>("trading_accounts", { id: eq(acc.id), status: eq(acc.status) }, {
+      statisticsPayload: { ...payload, _newsCheck: { at: new Date().toISOString(), by: admin.id, checked, unchecked: unchecked.length } },
+    });
+  }
+  await audit(admin, "account_news_check", acc.id, "account", `News check: no violation in ${checked} of ${trades.length} trade(s)`);
+  return {
+    result: unchecked.length || limited.length ? "partial" : "clean",
+    message: checked ? `No news violation in ${checked} checked trade(s).${missing}` : `Nothing could be checked.${missing}`,
+  };
 }

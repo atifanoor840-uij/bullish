@@ -18,6 +18,10 @@ const loading = new Map<string, Promise<unknown>>();
 
 /** Runs one Redis command. Redis problems never break a page: the caller falls back to the database. */
 async function redis(...command: (string | number)[]): Promise<unknown> {
+  return redisWithin(500, ...command);
+}
+
+async function redisWithin(ms: number, ...command: (string | number)[]): Promise<unknown> {
   const { url, token } = env.redis;
   if (!url || !token) return null;
   try {
@@ -25,7 +29,7 @@ async function redis(...command: (string | number)[]): Promise<unknown> {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(command),
-      signal: AbortSignal.timeout(500),
+      signal: AbortSignal.timeout(ms),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return ((await res.json()) as { result?: unknown }).result ?? null;
@@ -83,6 +87,25 @@ export async function cached<T>(key: string, load: () => Promise<T>, fresh = fal
   const p = run().finally(() => loading.delete(key));
   loading.set(key, p);
   return p;
+}
+
+/* ---- Kept values: no expiry, for data that can't be loaded again later (past news weeks, see news.ts). ---- */
+
+/** null for a key that is missing or could not be read. */
+export async function readKept<T>(keys: string[]): Promise<(T | null)[]> {
+  const found = keys.length ? await redisWithin(4000, "MGET", ...keys.map((k) => PREFIX + k)) : [];
+  return keys.map((_, i) => {
+    const v = Array.isArray(found) ? found[i] : null;
+    try {
+      return typeof v === "string" ? (JSON.parse(v) as T) : null;
+    } catch {
+      return null;
+    }
+  });
+}
+
+export async function writeKept(key: string, value: unknown) {
+  await redisWithin(4000, "SET", PREFIX + key, JSON.stringify(value));
 }
 
 /** Call after changing the data behind `key`. */

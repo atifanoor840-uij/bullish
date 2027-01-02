@@ -7,6 +7,7 @@ const account = {
   profitTarget: 300, status: "Failed", phase: "Phase 1 (Evaluation)", deliveryStatus: "delivered", createdAt: "2026-01-01T00:00:00Z",
 };
 
+vi.mock("@/server/news", () => ({ keepCalendar: async () => {} })); // would download the real calendar
 vi.mock("@/server/db", async (orig) => {
   const real = await orig<typeof import("@/server/db")>();
   const one = async (table: string, filter: Record<string, string>) => {

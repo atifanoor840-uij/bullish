@@ -53,7 +53,7 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], authPath =
 /** Runs an async action with a busy flag and an inline result message. */
 export function useAction() {
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [note, setNote] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(null);
   const run = async (key: string, fn: () => Promise<unknown>, success?: string) => {
     setBusy(key);
     setNote(null);

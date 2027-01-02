@@ -203,6 +203,9 @@ export const propApi = {
     /** Admin: re-run every rule on a failed account with fresh stats; reactivates it if nothing fails now. */
     recheck: (accountId: string) =>
       post<{ reactivated: boolean; message: string; failedRules: { id: string; label: string; info: string }[] }>("/api/accounts/recheck", { accountId }),
+    /** Admin: compare every trade with high-impact news and fail the account on a violation. */
+    checkNews: (accountId: string) =>
+      post<{ result: "failed" | "clean" | "partial" | "waived"; message: string }>("/api/accounts/check-news", { accountId }),
     refreshStats: (accountId: string) => post<{ success: boolean; error?: string; account: TradingAccount }>("/api/accounts/refresh-stats", { accountId }),
   },
 

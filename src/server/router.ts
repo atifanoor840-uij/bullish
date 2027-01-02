@@ -68,6 +68,7 @@ const routes: Record<string, Handler> = {
   "POST /accounts/request-next": accounts.requestNext,
   "POST /accounts/refresh-stats": accounts.refreshAccountStats,
   "POST /accounts/recheck": accounts.recheckAccount,
+  "POST /accounts/check-news": accounts.checkNews,
 
   "GET /payouts": payouts.listPayouts,
   "POST /payouts": payouts.requestPayout,

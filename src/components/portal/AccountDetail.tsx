@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle, ArrowLeft, ArrowLeftRight, BarChart3, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock,
-  Copy, Download, ExternalLink, Eye, EyeOff, Globe, Home, Info, Laptop, Lock, Monitor, RefreshCw, Shield, SlidersHorizontal, Smartphone, Tablet, Trophy,
+  Copy, Download, ExternalLink, Eye, EyeOff, Globe, Home, Info, Laptop, Lock, Monitor, Newspaper, RefreshCw, Shield, SlidersHorizontal, Smartphone, Tablet, Trophy,
 } from "lucide-react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, CopyButton, EmptyState, ErrorNote, Loading, Note, cx, useAction, useApi, usePaged } from "./ui";
@@ -130,6 +130,25 @@ export function AccountDetail({ accountId, backHref = "/dashboard", admin = fals
           }}
         >
           <Trophy className="size-4" />Mark as Passed
+        </Button>
+      )}
+      {admin && !pending && (a.status === "Active" || a.status === "Funded") && (info.isFunded || info.model === "Instant") && (
+        <Button
+          size="sm"
+          variant="primary"
+          busy={busy === "news"}
+          title="Compare every trade with high-impact news (5 minutes before to 5 minutes after). A violation fails the account."
+          onClick={async () => {
+            if (!window.confirm(`Check account ${a.login || a.id} for news trading? If a violation is found, the account is failed and the trader is emailed.`)) return;
+            let res: Awaited<ReturnType<typeof propApi.accounts.checkNews>> | null = null;
+            const ok = await run("news", async () => { res = await propApi.accounts.checkNews(a.id); });
+            if (!ok || !res) return;
+            const r: Awaited<ReturnType<typeof propApi.accounts.checkNews>> = res;
+            setNote({ tone: r.result === "clean" ? "success" : r.result === "failed" ? "error" : "warning", text: r.message });
+            reload();
+          }}
+        >
+          <Newspaper className="size-4" />Check news trading
         </Button>
       )}
       {admin && a.status === "Failed" && (
@@ -612,14 +631,14 @@ function BreachTradesTable({ trades }: { trades: BreachTrade[] }) {
   const dur = (s: number) => (Number.isFinite(s) ? (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`) : "—");
   const time = (v: string) => {
     const d = new Date(v);
-    return v && !Number.isNaN(d.getTime()) ? `${d.toISOString().replace("T", " ").slice(0, 19)} UTC` : "—";
+    return v && !Number.isNaN(d.getTime()) ? `${d.toISOString().replace("T", " ").slice(0, 19)}` : "—";
   };
   return (
     <div className="mt-3 overflow-x-auto rounded-lg border border-loss/30 bg-black/20">
       <p className="px-3 pt-2.5 text-xs font-semibold">Violating trade{trades.length === 1 ? "" : "s"} ({trades.length})</p>
       <table className="mt-1.5 w-full min-w-[640px] text-left text-xs">
         <thead className="text-loss/70">
-          <tr>{["Trade ID", "Rule", "Symbol", "Lots", "Opened", "Closed", "Held", "P&L"].map((h) => <th key={h} className="px-3 py-1.5 font-medium">{h}</th>)}</tr>
+          <tr>{["Trade ID", "Rule", "Symbol", "Lots", "Opened (platform time)", "Closed (platform time)", "Held", "P&L"].map((h) => <th key={h} className="px-3 py-1.5 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody className="text-foreground">
           {trades.map((t, i) => (

@@ -11,7 +11,7 @@ import type { DBAccount, DBOrder } from "./types";
 const STALE_MS = 30 * 60_000;
 const RETRY_MS = 2 * 60_000;
 
-type Trade = { ticket: string; symbol: string; volume: number; open_time: string; close_time: string; profit: number; closed: boolean };
+export type Trade = { ticket: string; symbol: string; volume: number; open_time: string; close_time: string; profit: number; closed: boolean };
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- external feed is untyped */
 /**
@@ -344,7 +344,7 @@ export async function decorateAccount(acc: DBAccount, order?: DBOrder | null) {
     ruleChecks.push({
       id: "news-trading", label: "News Trading Window (±5 Min)",
       status: "manual",
-      info: "Reviewed by the risk team (not auto-checked): no trades 5m before to 5m after high-impact news releases",
+      info: `Reviewed by the risk team (not auto-checked): no trades 5m before to 5m after high-impact news releases${payload._newsCheck?.at ? `. Last reviewed ${String(payload._newsCheck.at).slice(0, 10)}: no violation found${payload._newsCheck.unchecked ? `, ${payload._newsCheck.unchecked} older trade(s) not covered` : ""}` : ""}`,
     });
   }
 
