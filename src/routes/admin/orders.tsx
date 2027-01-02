@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, ExternalLink, Eye, Pencil, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
+import { BarChart3, ExternalLink, Eye, Pencil, RefreshCcw, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
 import { Badge, Button, Card, DataTable, EmptyState, ErrorNote, Field, Loading, Modal, Note, PageHeader, Pager, PeriodStats, RefreshButton, SearchInput, Tabs, cx, inputCls, useAction, useApi, usePaged } from "@/components/portal/ui";
 import { usePortal } from "@/components/portal/context";
 import { AccountDetail } from "@/components/portal/AccountDetail";
 import { EditAccount } from "@/components/portal/admin/EditAccount";
+import { ReplaceAccount } from "@/components/portal/admin/ReplaceAccount";
 import { propApi, type InventoryItem, type Order, type TradingAccount } from "@/lib/propApi";
 import { describeAccount, fmtDate, money, signed, sizeLabel, tone } from "@/lib/portal";
 
@@ -54,6 +55,7 @@ function AdminOrders() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [delOrder, setDelOrder] = useState<Order | null>(null);
   const [editAcc, setEditAcc] = useState<TradingAccount | null>(null);
+  const [replaceAcc, setReplaceAcc] = useState<TradingAccount | null>(null);
   const [autoBusy, setAutoBusy] = useState("");
   const [autoNote, setAutoNote] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -267,6 +269,7 @@ function AdminOrders() {
           autoBusy={autoBusy}
           onAutoDeliver={(a) => void autoDeliver(a)}
           onEditAccount={setEditAcc}
+          onReplaceAccount={setReplaceAcc}
           onClose={() => setOpenKey(null)}
           onChanged={changed}
         />
@@ -274,15 +277,16 @@ function AdminOrders() {
       {editAcc && data && (
         <EditAccount account={editAcc} ordersById={ordersById} inventory={data.inventory} onClose={() => setEditAcc(null)} onChanged={changed} />
       )}
+      {replaceAcc && <ReplaceAccount account={replaceAcc} ordersById={ordersById} stock={stockFor(replaceAcc)} onClose={() => setReplaceAcc(null)} onChanged={changed} />}
       {delOrder && <DeleteOrderDialog order={delOrder} onClose={() => setDelOrder(null)} onDeleted={() => { setOpenKey(null); changed(); }} />}
     </>
   );
 }
 
 /** Full-height side panel: order controls, its accounts, and the selected account's graph. */
-function OrderPanel({ row, ordersById, stockFor, autoBusy, onAutoDeliver, onEditAccount, onClose, onChanged }: {
+function OrderPanel({ row, ordersById, stockFor, autoBusy, onAutoDeliver, onEditAccount, onReplaceAccount, onClose, onChanged }: {
   row: Row; ordersById: Record<string, Order>; stockFor: (a: TradingAccount) => InventoryItem[]; autoBusy: string;
-  onAutoDeliver: (a: TradingAccount) => void; onEditAccount: (a: TradingAccount) => void; onClose: () => void; onChanged: () => void;
+  onAutoDeliver: (a: TradingAccount) => void; onEditAccount: (a: TradingAccount) => void; onReplaceAccount: (a: TradingAccount) => void; onClose: () => void; onChanged: () => void;
 }) {
   const delivered = row.accounts.filter((a) => !isPending(a));
   const [graphId, setGraphId] = useState<string | null>(delivered[0]?.id ?? null);
@@ -334,6 +338,7 @@ function OrderPanel({ row, ordersById, stockFor, autoBusy, onAutoDeliver, onEdit
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {pend && stock > 0 && <Button size="sm" variant="secondary" busy={autoBusy === a.id} disabled={!!autoBusy} onClick={() => onAutoDeliver(a)}><Zap className="h-3.5 w-3.5" />Auto-deliver</Button>}
                           <Button size="sm" variant={pend ? "primary" : "secondary"} onClick={() => onEditAccount(a)}>{pend ? "Deliver" : <><Pencil className="h-3.5 w-3.5" />Edit</>}</Button>
+                          {!pend && (a.status === "Active" || a.status === "Funded") && <Button size="sm" variant="secondary" onClick={() => onReplaceAccount(a)} title="Login not working? Send the trader a new one"><RefreshCcw className="h-3.5 w-3.5" />Invalid account</Button>}
                           {!pend && <Button size="sm" variant={graphId === a.id ? "primary" : "ghost"} onClick={() => setGraphId(a.id)}><BarChart3 className="h-3.5 w-3.5" />Graph</Button>}
                           {!pend && <Button size="sm" variant="ghost" href={`/admin/accounts/${encodeURIComponent(a.id)}`}><ExternalLink className="h-3.5 w-3.5" />Full page</Button>}
                         </div>
@@ -347,7 +352,7 @@ function OrderPanel({ row, ordersById, stockFor, autoBusy, onAutoDeliver, onEdit
 
           <div>
             {graphId ? (
-              <AccountDetail key={graphId} accountId={graphId} admin backHref="/admin/orders" />
+              <AccountDetail key={`${graphId}:${delivered.find((a) => a.id === graphId)?.login ?? ""}`} accountId={graphId} admin backHref="/admin/orders" />
             ) : (
               <Card><EmptyState title="No graph yet" body="Charts and stats show here once an account is delivered." /></Card>
             )}

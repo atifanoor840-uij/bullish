@@ -64,6 +64,7 @@ const routes: Record<string, Handler> = {
   "GET /accounts": accounts.listAccounts,
   "PUT /accounts": accounts.saveAccount,
   "DELETE /accounts": accounts.deleteAccount,
+  "POST /accounts/replace": accounts.replaceAccount,
   "POST /accounts/request-next": accounts.requestNext,
   "POST /accounts/refresh-stats": accounts.refreshAccountStats,
   "POST /accounts/recheck": accounts.recheckAccount,

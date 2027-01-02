@@ -7,7 +7,7 @@ import { HttpError, body, isStaff, numv, query, requireAdmin, requireUser, str, 
 import { trackDeliveredPurchase } from "../meta";
 import { decorateAccount, refreshStats } from "../stats";
 import { ensureOrderActive } from "./orders";
-import type { DBAccount, DBCertificate, DBInventory, DBOrder, DBUser } from "../types";
+import type { DBAccount, DBCertificate, DBInventory, DBOrder, DBPayout, DBUser } from "../types";
 
 async function ordersFor(accounts: DBAccount[]) {
   const ids = [...new Set(accounts.map((a) => a.orderId).filter(Boolean))];
@@ -227,6 +227,77 @@ export async function saveAccount(ctx: Ctx) {
   }
   await audit(admin, "account_save", id, "account", `Account ${id} saved${status ? ` (${status})` : ""}`);
   return { account };
+}
+
+/**
+ * Admin: the delivered login turned out to be invalid. Swaps in a new one (an inventory item, or credentials
+ * typed by hand) on the same account and emails the trader. Stats of the dead login are cleared so its trades
+ * can't be judged against the new one, and the dead login is never put back in the pool.
+ */
+export async function replaceAccount(ctx: Ctx) {
+  const admin = await requireAdmin(ctx);
+  const b = await body(ctx);
+  const acc = await db.one<DBAccount>("trading_accounts", { id: eq(str(b.accountId)) });
+  if (!acc) throw new HttpError(404, "Account not found.");
+  if (acc.deliveryStatus !== "delivered") throw new HttpError(400, "This account is not delivered yet. Use Deliver instead.");
+  if (acc.status !== "Active" && acc.status !== "Funded") throw new HttpError(400, `Only active or funded accounts can be replaced (this one is ${acc.status}).`);
+
+  const inventoryId = str(b.inventoryItemId);
+  const picked = inventoryId ? await db.one<DBInventory>("challenge_inventory", { id: eq(inventoryId) }) : null;
+  if (inventoryId && picked?.status !== "available") throw new HttpError(409, "That inventory account is no longer available.");
+  const next = picked
+    ? { platform: picked.platform, login: picked.login, passwordMaster: picked.password, passwordInvestor: "", server: picked.server, externalStatisticsId: picked.externalStatisticsId || null, graphLink: picked.graphLink || "" }
+    : {
+        platform: str(b.platform), login: str(b.login), passwordMaster: str(b.passwordMaster), passwordInvestor: str(b.passwordInvestor), server: str(b.server),
+        externalStatisticsId: str(b.externalStatisticsId) || null, graphLink: str(b.graphLink),
+      };
+  if (!next.platform || !next.login || !next.passwordMaster || !next.server) throw new HttpError(400, "platform, login, passwordMaster and server are required.");
+  if (next.graphLink && !/^https?:\/\//i.test(next.graphLink)) throw new HttpError(400, "graphLink must start with http(s)://");
+  if (next.platform === acc.platform && next.server === acc.server && next.login === acc.login) {
+    throw new HttpError(400, "This is the same login. To correct only its password, use Edit.");
+  }
+  if (await credentialsTaken(next.platform, next.server, next.login, acc.id)) throw new HttpError(409, "These credentials are already delivered on another account.");
+
+  const payouts = await db.select<DBPayout>("payouts", { accountId: eq(acc.id) });
+  if (payouts.some((p) => ["pending", "approved", "processing"].includes(p.status))) {
+    throw new HttpError(409, "This account has a payout in progress. Finish or reject it before replacing the login.");
+  }
+
+  const order = acc.orderId ? await db.one<DBOrder>("orders", { id: eq(acc.orderId) }) : null;
+  const size = (order ? (await orderPlan(order)).size : 0) || Math.max(0, acc.balance - acc.totalPl);
+
+  // Claim the stock item first (atomic). A login typed by hand is claimed too when it happens to be in stock.
+  const [claimed] = await db.update<DBInventory>(
+    "challenge_inventory",
+    picked ? { id: eq(picked.id), status: eq("available") } : { platform: eq(next.platform), server: eq(next.server), login: eq(next.login), status: eq("available") },
+    { status: "delivered", orderId: acc.orderId || null },
+  );
+  if (picked && !claimed) throw new HttpError(409, "That inventory account is no longer available.");
+
+  let account: DBAccount | undefined;
+  try {
+    // Matching on the old login: two admins replacing at once can't both win.
+    [account] = await db.update<DBAccount>("trading_accounts", { id: eq(acc.id), login: eq(acc.login), status: eq(acc.status) }, {
+      ...next, balance: size, equity: size, todayPl: 0, totalPl: 0, statisticsPayload: null, statisticsUpdatedAt: null,
+      ...(acc.statisticsApiId ? { statisticsApiId: null } : {}),
+    });
+    if (!account) throw new HttpError(409, "The account changed meanwhile. Reload and try again.");
+  } catch (e) {
+    if (claimed) await db.update<DBInventory>("challenge_inventory", { id: eq(claimed.id) }, { status: "available", orderId: null }).catch(() => {});
+    throw e;
+  }
+  // The dead login stays marked as used, so auto-delivery can never hand it out again.
+  await db
+    .update<DBInventory>("challenge_inventory", { platform: eq(acc.platform), server: eq(acc.server), login: eq(acc.login) }, { status: "delivered", orderId: acc.orderId || null })
+    .catch(() => {});
+
+  const email = await notify(
+    account.userId, "New account credentials",
+    `Your previous login ${acc.login} is no longer valid and has been replaced. Please use the new credentials below.\n${await credentialsMessage(account)}`,
+    "info", "email",
+  );
+  await audit(admin, "account_replace", acc.id, "account", `Invalid login ${acc.login} replaced with ${account.login} (${picked ? "inventory" : "manual"})`);
+  return { account, emailed: email === "sent" };
 }
 
 async function issuePassCertificate(account: DBAccount, order: DBOrder) {
