@@ -14,7 +14,8 @@ export function StartNav() {
       <Wrap className="flex h-[4.25rem] items-center gap-9">
         <Logo href="#top" />
         <nav className="hidden items-center gap-7 lg:flex">
-          {navLinks.map((l) => (
+          {/* No room for every link on small laptops; the phone menu has them all. */}
+          {navLinks.filter((l) => l.href !== "/confused").map((l) => (
             <a
               key={l.href}
               href={localHref(l.href)}

@@ -42,14 +42,14 @@ export function Navbar() {
         <Logo />
         <nav className="hidden items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.02] p-1 lg:flex">
           {navLinks.map((l) => (
-            <a key={l.href} href={l.href} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition hover:bg-white/[0.05] hover:text-foreground">{l.label}</a>
+            <a key={l.href} href={l.href} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition xl:px-4 hover:bg-white/[0.05] hover:text-foreground">{l.label}</a>
           ))}
         </nav>
         <div className="flex items-center gap-2">
         <ThemeToggle />
         <div className="hidden items-center gap-2 lg:flex">
           <a href="/login" className="rounded-full px-4 py-2 text-sm font-medium text-foreground/90 hover:text-primary">Login</a>
-          <a href={plansHref} className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold transition hover:brightness-110">
+          <a href={plansHref} className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-gold transition hover:brightness-110">
             Start challenge
           </a>
         </div>

@@ -45,7 +45,7 @@ export function EveryTradePage({ children }: { children: ReactNode }) {
 
 const link = (label: string) => navLinks.find((l) => l.label === label)!;
 const leftLinks = [link("Pricing"), link("Rules"), link("Payouts"), link("Markets")];
-const rightLinks = [link("How It Works"), { label: "Contact", href: "/contact" }];
+const rightLinks = [link("I'm Confused"), { label: "Contact", href: "/contact" }];
 const menuLinks = [
   ...navLinks,
   { label: "FAQ", href: "#faq" },

@@ -5,6 +5,7 @@ export const navLinks = [
   { label: "Markets", href: "/#markets" },
   { label: "Rules", href: "https://help.bullish4ex.site/" },
   { label: "How It Works", href: "/#how" },
+  { label: "I'm Confused", href: "/confused" },
 ];
 
 export const YOUTUBE_URL = "https://www.youtube.com/@Bullish4EX";

@@ -14,6 +14,7 @@ import { Route as R1StepChallengeRouteImport } from './routes/1-step-challenge'
 import { Route as R2StepChallengeRouteImport } from './routes/2-step-challenge'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ConfusedRouteImport } from './routes/confused'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -82,6 +83,11 @@ const AboutRoute = AboutRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfusedRoute = ConfusedRouteImport.update({
+  id: '/confused',
+  path: '/confused',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/confused': typeof ConfusedRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/faq': typeof FaqRoute
@@ -361,6 +368,7 @@ export interface FileRoutesByTo {
   '/1-step-challenge': typeof R1StepChallengeRoute
   '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
+  '/confused': typeof ConfusedRoute
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/instant-account': typeof InstantAccountRoute
@@ -412,6 +420,7 @@ export interface FileRoutesById {
   '/2-step-challenge': typeof R2StepChallengeRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/confused': typeof ConfusedRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/faq': typeof FaqRoute
@@ -465,6 +474,7 @@ export interface FileRouteTypes {
     | '/2-step-challenge'
     | '/about'
     | '/admin'
+    | '/confused'
     | '/contact'
     | '/dashboard'
     | '/faq'
@@ -515,6 +525,7 @@ export interface FileRouteTypes {
     | '/1-step-challenge'
     | '/2-step-challenge'
     | '/about'
+    | '/confused'
     | '/contact'
     | '/faq'
     | '/instant-account'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/2-step-challenge'
     | '/about'
     | '/admin'
+    | '/confused'
     | '/contact'
     | '/dashboard'
     | '/faq'
@@ -617,6 +629,7 @@ export interface RootRouteChildren {
   R2StepChallengeRoute: typeof R2StepChallengeRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
+  ConfusedRoute: typeof ConfusedRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   FaqRoute: typeof FaqRoute
@@ -670,6 +683,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confused': {
+      id: '/confused'
+      path: '/confused'
+      fullPath: '/confused'
+      preLoaderRoute: typeof ConfusedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -1063,6 +1083,7 @@ const rootRouteChildren: RootRouteChildren = {
   R2StepChallengeRoute: R2StepChallengeRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
+  ConfusedRoute: ConfusedRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
   FaqRoute: FaqRoute,

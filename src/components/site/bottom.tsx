@@ -156,6 +156,7 @@ export const footerCols = [
     [
       { label: "Trading Rules", href: "https://help.bullish4ex.site/" },
       { label: "24/7 Live Support", href: "/contact" },
+      { label: "I'm Confused", href: "/confused" },
       { label: "FAQ", href: "/faq" },
       { label: "Trading Guides", href: "/guides" },
       { label: "Trader Dashboard", href: "/dashboard" },

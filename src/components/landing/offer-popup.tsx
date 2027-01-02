@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowRight, Check, Copy, Sparkle } from "lucide-react";
 import { PLAN_TYPE, type Model } from "@/components/plan-picker";
 import { APPLY_COUPON_EVENT } from "@/components/portal/OffersTicker";
-import { LogoMark, SantaHat } from "@/components/site/primitives";
+import { LogoMark } from "@/components/site/primitives";
 import { useCatalog } from "@/components/start/catalog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { newYear } from "@/lib/new-year";
@@ -111,7 +111,6 @@ export function OfferPopup({ place }: { place: "landing" | "buy" }) {
               <span className="op-brand">
                 <span className="relative">
                   <LogoMark className="op-logo" />
-                  {festive && <SantaHat className="op-hat" />}
                 </span>
                 BULLISH4EX
               </span>
